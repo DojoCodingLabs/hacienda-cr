@@ -11,6 +11,7 @@ import {
   IvaRateCodeSchema,
   PaymentMethodSchema,
   SaleConditionSchema,
+  CodigoActividadSchema,
 } from "./common.js";
 import { EmisorSchema } from "./emisor.js";
 import { ReceptorSchema } from "./receptor.js";
@@ -286,21 +287,10 @@ export const FacturaElectronicaSchema = z.object({
   proveedorSistemas: z.string().min(1).max(20),
 
   /** Issuer economic activity code (6 digits). */
-  codigoActividadEmisor: z
-    .string()
-    .regex(
-      /^(?:\d{6}|\d{4}\.\d)$/,
-      "Activity code must be six digits or the issued CIIU4 format ####.#",
-    ),
+  codigoActividadEmisor: CodigoActividadSchema,
 
   /** Receiver economic activity code (6 digits). Optional. */
-  codigoActividadReceptor: z
-    .string()
-    .regex(
-      /^(?:\d{6}|\d{4}\.\d)$/,
-      "Activity code must be six digits or the issued CIIU4 format ####.#",
-    )
-    .optional(),
+  codigoActividadReceptor: CodigoActividadSchema.optional(),
 
   /** Sequential document number (20 chars). */
   numeroConsecutivo: z

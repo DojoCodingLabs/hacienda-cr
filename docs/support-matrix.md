@@ -168,6 +168,23 @@ simply be stale. This is a hint, not a rule.
 - **Coherent-reference rehearsal**: records the registry `emisor` as the buyer.
   It does not POST.
 
+### Sandbox evidence (2026-12-02)
+
+These are controlled runs with the project's sandbox taxpayer, using `scripts/validate-sdk-sandbox.mjs` with the evidence bundles kept private. The FE, a total NC and an ND referencing that FE were **accepted**. The only remaining note was -37, an issuer address that does not match the RUT, which is a warning and not a rejection.
+
+Domestic ordinary FEC (`FEC-domestic-ordinary-iva13-v1`), with a fictitious type-01 supplier:
+
+| Run | POST `emisor`         | Receptor activity | Result                                                                                                                                |
+| --- | --------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| A1  | XML Emisor (supplier) | `620900`          | rejected: -411 activity invalid; -37 "El emisor tiene condición diferente a 'Inscrito' o no tiene un número de identificación válido" |
+| A2  | XML Emisor (supplier) | `6209.0`          | rejected: same -37 only                                                                                                               |
+| B   | XML Receptor (buyer)  | `6209.0`          | rejected: same -37 only                                                                                                               |
+
+What these runs establish:
+
+- Swapping the POST `emisor` did not change the outcome. Hacienda validates the **XML Emisor (supplier)** of a domestic FEC against the RUT and requires it to be _Inscrito_. This matches the domestic use of FEC: buying from a registered taxpayer who does not issue e-invoices. A fictitious supplier cannot be accepted, so the POST mapping is still unproven. Closing it needs a run with a real inscribed supplier.
+- Activity codes must use the issued CIIU4 form (`6209.0`); `620900` is rejected.
+
 ### What would close it
 
 Either a written Hacienda clarification of the FEC POST `emisor`/`receptor`

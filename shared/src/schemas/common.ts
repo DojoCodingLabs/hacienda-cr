@@ -77,6 +77,20 @@ export const MontoPositiveSchema = MoneyInputSchema.refine(isPositiveMonetaryTex
   message: "Monto must be greater than zero",
 });
 
+/**
+ * Economic activity code (CodigoActividadEmisor/Receptor, 6 characters in every
+ * v4.4 XSD). Accepts the legacy six-digit form and the CIIU4 form `####.#`
+ * that the Registro Único Tributario now issues (for example `6209.0`). The
+ * Hacienda sandbox rejected `620900` with -408/-411 and accepted `6209.0` for
+ * a taxpayer registered under 6209.0 (2026-12-02).
+ */
+export const CodigoActividadSchema = z
+  .string()
+  .regex(
+    /^(?:\d{6}|\d{4}\.\d)$/,
+    "Activity code must be six digits or the issued CIIU4 format ####.#",
+  );
+
 /** Schema for phone number (Telefono). */
 export const TelefonoSchema = z.object({
   /** Country code (e.g., "506"). Max 3 digits. */

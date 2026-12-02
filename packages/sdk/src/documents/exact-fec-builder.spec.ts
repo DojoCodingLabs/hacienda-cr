@@ -15,6 +15,23 @@ function required<T>(v: T | undefined): T {
   return v;
 }
 describe("exact ordinary domestic FEC", () => {
+  it("accepts the CIIU4 activity format ####.# issued by the RUT (sandbox-accepted 6209.0)", async () => {
+    const input = ExactFecInputSchema.parse({
+      ...exactFecFixture(),
+      codigoActividadReceptor: "6209.0",
+      codigoActividadEmisor: "4711.0",
+    });
+    const xml = buildExactFacturaCompraXml(input);
+    expect(xml).toContain("<CodigoActividadReceptor>6209.0</CodigoActividadReceptor>");
+    expect(xml).toContain("<CodigoActividadEmisor>4711.0</CodigoActividadEmisor>");
+    expect((await validateDocumentXml(xml)).valid).toBe(true);
+    for (const bad of ["6209", "62090", "6209.00", "620.90", "6209,0"]) {
+      expect(
+        ExactFecInputSchema.safeParse({ ...exactFecFixture(), codigoActividadReceptor: bad })
+          .success,
+      ).toBe(false);
+    }
+  });
   it("preserves actual supplier/buyer and buyer-owned08 identity through dedicated native FEC XML", async () => {
     const input = exactFecFixture(),
       before = JSON.stringify(input),
