@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { ExactFeInputSchema, ExactMoneySchema } from "./exact-fe.js";
 import { compareNcInstants } from "./exact-nc-instant.js";
+import { CodigoActividadSchema } from "./common.js";
 
 const reason = z
   .string()
@@ -13,10 +14,7 @@ const reason = z
 export const ExactRecipientIvaDecisionSchema = z
   .object({
     condicionImpuesto: z.enum(["01", "02", "03", "04", "05"]),
-    codigoActividad: z
-      .string()
-      .regex(/^\d{6}$/)
-      .optional(),
+    codigoActividad: CodigoActividadSchema.optional(),
     montoTotalImpuestoAcreditar: ExactMoneySchema.optional(),
     montoTotalDeGastoAplicable: ExactMoneySchema.optional(),
   })

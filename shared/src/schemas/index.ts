@@ -16,6 +16,7 @@ export {
   SaleConditionSchema,
   TelefonoSchema,
   UbicacionSchema,
+  CodigoActividadSchema,
   type TelefonoInput,
   type UbicacionInput,
 } from "./common.js";

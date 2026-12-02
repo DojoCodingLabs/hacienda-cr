@@ -8,6 +8,7 @@
 import { z } from "zod";
 import { MensajeReceptorCode } from "../generated/index.js";
 import { DecimalMoneySchema } from "./decimal-fields.js";
+import { CodigoActividadSchema } from "./common.js";
 import { parseMonetaryText } from "../monetary/index.js";
 
 export const DecimalMensajeReceptorSchema = z
@@ -21,10 +22,7 @@ export const DecimalMensajeReceptorSchema = z
     mensaje: z.enum(MensajeReceptorCode),
     detalleMensaje: z.string().max(300).optional(),
     montoTotalImpuesto: DecimalMoneySchema.optional(),
-    codigoActividad: z
-      .string()
-      .regex(/^\d{6}$/)
-      .optional(),
+    codigoActividad: CodigoActividadSchema.optional(),
     condicionImpuesto: z.string().min(1).max(2).optional(),
     montoTotalImpuestoAcreditar: DecimalMoneySchema.optional(),
     montoTotalDeGastoAplicable: DecimalMoneySchema.optional(),

@@ -4,7 +4,7 @@ import { FacturaElectronicaSchema } from "./factura.js";
 import { EmisorSchema } from "./emisor.js";
 import { ReceptorSchema } from "./receptor.js";
 import { IdentificacionSchema } from "./identification.js";
-import { TelefonoSchema, UbicacionSchema } from "./common.js";
+import { CodigoActividadSchema, TelefonoSchema, UbicacionSchema } from "./common.js";
 import { exactPartyName } from "./exact-party-name.js";
 import { compareNcInstants } from "./exact-nc-instant.js";
 import {
@@ -49,11 +49,8 @@ export const ExactFecInputSchema = FacturaElectronicaSchema.pick({
   .extend({
     caseCode: z.literal("FEC-domestic-ordinary-iva13-v1"),
     fechaEmision: z.iso.datetime({ offset: true }),
-    codigoActividadEmisor: z
-      .string()
-      .regex(/^\d{6}$/)
-      .optional(),
-    codigoActividadReceptor: z.string().regex(/^\d{6}$/),
+    codigoActividadEmisor: CodigoActividadSchema.optional(),
+    codigoActividadReceptor: CodigoActividadSchema,
     emisor: EmisorSchema.extend({
       correoElectronico: EmisorSchema.shape.correoElectronico.optional(),
       nombre: exactPartyName(5, 100),

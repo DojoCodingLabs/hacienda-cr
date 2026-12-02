@@ -10,6 +10,7 @@ import {
   ExonerationTypeSchema,
   PaymentMethodSchema,
   SaleConditionSchema,
+  CodigoActividadSchema,
 } from "./common.js";
 
 describe("Catalog schemas", () => {
@@ -41,5 +42,19 @@ describe("Catalog schemas", () => {
     expect([...SaleConditionSchema.options, ...REP_SALE_CONDITIONS].sort()).toEqual(
       Object.values(SaleCondition).sort(),
     );
+  });
+});
+
+describe("CodigoActividadSchema", () => {
+  it("accepts six digits and the CIIU4 format ####.#", () => {
+    for (const ok of ["620100", "6209.0", "0111.0"]) {
+      expect(CodigoActividadSchema.safeParse(ok).success).toBe(true);
+    }
+  });
+
+  it("rejects other shapes", () => {
+    for (const bad of ["", "6209", "62090", "6209.00", "620.90", "6209,0", "62010a", "6209.0 "]) {
+      expect(CodigoActividadSchema.safeParse(bad).success).toBe(false);
+    }
   });
 });
