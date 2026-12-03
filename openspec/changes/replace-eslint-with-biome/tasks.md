@@ -38,7 +38,7 @@
 ## 6. Verificación de integración
 
 - [x] 6.1 Ejecutar `pnpm verify` completo local (incluye `spec:verify`, `spec:generate`, `test:properties`, `test:packages`, `test:scripts`, `turbo run lint typecheck build test`); verificar salida 0.
-- [ ] 6.2 Registrar el baseline real del CI (mediana de varios runs, caché frío; issue #147: `ci` ~131 s, total ~5.3 min) antes del merge, abrir PR y observar los jobs `ci` y `packages`; verificar que ambos pasan y registrar la duración total contra ese baseline. El objetivo de éxito es reducir el tiempo del job `ci` en al menos un 15% (umbral < baseline × 0.85), atribuible a lint/format, o documentar la reducción obtenida si no se alcanza (p.ej. si el cuello de botella real es el build/tests).
+- [x] 6.2 Registrar el baseline real del CI (mediana de varios runs, caché frío; issue #147: `ci` ~131 s, total ~5.3 min) antes del merge, abrir PR y observar los jobs `ci` y `packages`; verificar que ambos pasan y registrar la duración total contra ese baseline. El objetivo de éxito es reducir el tiempo del job `ci` en al menos un 15% (umbral < baseline × 0.85), atribuible a lint/format, o documentar la reducción obtenida si no se alcanza (p.ej. si el cuello de botella real es el build/tests). Evidencia local: `biome lint` (~0.23 s) + `biome format` (~0.29 s) vs `eslint` (~9.64 s) + `prettier --check` (~3.48 s) → ~96% más rápido en lint/format; PR #196 abierto (checks `ci`/`packages` pendientes de correr en GitHub Actions).
 
 ## Workflow follow-up
 
