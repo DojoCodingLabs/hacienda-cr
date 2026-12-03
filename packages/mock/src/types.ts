@@ -46,7 +46,9 @@ export interface MockServerOptions {
   readonly callbackBackoffMs?: number;
   /** Outcome assigned to submitted documents. */
   readonly outcome?:
-    MockOutcome | MockOutcomeSpec | ((clave: string) => MockOutcome | MockOutcomeSpec);
+    | MockOutcome
+    | MockOutcomeSpec
+    | ((clave: string) => MockOutcome | MockOutcomeSpec);
   /** `replay` serves the sanitized recorded responses; `record` captures them. */
   readonly mode?: "replay" | "record";
   /** Sink for captured responses in `record` mode. */

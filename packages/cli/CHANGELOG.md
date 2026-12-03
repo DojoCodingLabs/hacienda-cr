@@ -15,7 +15,6 @@
 ### Patch Changes
 
 - b579ad8: Add `buildSubmissionRequest(signedXml, options?)`, which derives the POST /recepcion payload from the signed document itself: `clave` and `fecha` from the XML `Clave` and `FechaEmision`, `emisor` from the XML `Emisor/Identificacion`, `receptor` from the XML `Receptor/Identificacion` when present, and `comprobanteXml` as the Base64 of the signed bytes, unchanged.
-
   - One rule for every submittable family, FEC included: for an FEC the XML Emisor (supplier) is the POST `emisor` and the XML Receptor (buyer) the POST `receptor`. Hacienda's sandbox accepted an FEC with this mapping and with the reverse one on 2026-12-03; production behavior is not proven.
   - REP and MensajeReceptor are refused with `UnsupportedDocumentFamilyError`.
   - `options.clave` must equal the XML `Clave`, and the clave document type must match the root element; otherwise a `ValidationError` is thrown.
@@ -45,7 +44,6 @@
   `~/.hacienda-cr/submissions/<environment>/` before the POST. Later runs for the
   same clave never sign again and check local state before authenticating or any
   network call:
-
   - an already-attempted clave is refused (`SUBMISSION_ALREADY_ATTEMPTED`) until
     you query `hacienda status <clave>` and rerun with the new
     `--retry-same-bytes` flag, which resends the exact stored bytes (no
@@ -62,14 +60,12 @@
 
 - 3492938: Raise `engines.node` from `>=22` to `>=22.12`. The XAdES signing dependencies (xadesjs/xmldsigjs 3) require Node `^20.19 || >=22.12`, so the declared range now matches what actually runs. The four linked packages move together.
 - ea02791: Declare `2026/v4.4` as the current schema set and stop defaulting `ProveedorSistemas` silently.
-
   - The vendored schema manifest now declares `currentSet: "2026/v4.4"`, the April 2026 revision of Anexos y Estructuras v4.4 that is mandatory since 2026-11-01 (Hacienda communication `ActualizacionAnexosyEstructurasVersion4.4CEv2.pdf`). `2024/v4.4` stays as the previous set. The SDK already embedded the 2026 XSDs, so runtime validation does not change.
   - SDK: config profiles accept an optional `provider_id` (9–20 letters or digits), the identification of the invoicing-system provider emitted as `ProveedorSistemas`.
   - CLI: `hacienda auth login --provider-id <id>` stores it (re-running login keeps it), `hacienda auth status` shows it, and `hacienda draft --profile <name>` uses it. Without `provider_id`, drafts keep the issuer's identification and print a warning (also returned as `warnings` with `--json`): per the Anexo, that value is correct only for a self-developed or custom-built system. Blank templates use the `<<SYSTEM_PROVIDER_ID>>` placeholder. `hacienda status` explains the clave format correctly (letters allowed only in the taxpayer ID segment).
   - MCP: `create_invoice` and `create_invoice_exact` accept an alphanumeric `proveedorSistemas` of 9–20 characters (previously 9–12 digits only), matching the Anexo's "Permite ingresar números y letras para personas jurídicas", and describe the field as the software provider's identification.
 
 - 3c60672: Refuse REP and MensajeReceptor submission and publish a per-family support matrix.
-
   - `submitDocument()` and `submitAndWait()` now throw `UnsupportedDocumentFamilyError`
     (code `UNSUPPORTED_FAMILY`, with `family`, `reason` and `docsUrl`) for a
     `ReciboElectronicoPago` or `MensajeReceptor` document, or for a request carrying
@@ -127,7 +123,6 @@
 @dojocoding/hacienda-cli` keeps signing without any extra step.
 
 - 39dfb47: Raise dependency floors past published security advisories.
-
   - `node-forge` `^1.4.4` (SDK optional peer, CLI dependency). Forge 1.4.1–1.4.4
     fix the advisories reported against 1.4.0–1.4.2, including GHSA-jc66-7q78-782g
     (PKCS#12 MAC forgery and constant-key PBE with a zero iteration count, which is

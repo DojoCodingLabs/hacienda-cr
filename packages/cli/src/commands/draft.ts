@@ -203,7 +203,6 @@ async function collectEmisor(): Promise<DraftEmisor> {
   );
   const provincia = await prompt("Province code (1-7)", "1");
   const canton = await prompt("Canton code (2 digits)", "01");
-  // eslint-disable-next-line no-restricted-syntax -- sin constante: distrito sin pareja (tabla gigante)
   const distrito = await prompt("District code (2 digits)", "01");
   const otrasSenas = await prompt("Address details (min 5 chars)", "Sin otras senas");
   const correo = await prompt("Email address");
@@ -258,7 +257,6 @@ async function collectLineItem(lineNumber: number): Promise<DraftLineItem> {
   const detalle = await prompt("Description");
   const codigoCabys = await prompt("CABYS code (13 digits)", "0000000000000");
   const unidadMedida = await promptSelect("Unit of measure", COMMON_UNITS, "Unid");
-  // eslint-disable-next-line no-restricted-syntax -- cantidad por defecto de la línea, no un código de catálogo
   const cantidadStr = await prompt("Quantity", "1");
   const precioStr = await prompt("Unit price", "0");
 
@@ -499,9 +497,7 @@ function generateBlankTemplate(templateType: string): Record<string, unknown> {
       },
       ubicacion: {
         provincia: ProvinceCode.SAN_JOSE,
-        // eslint-disable-next-line no-restricted-syntax -- sin constante: cantón sin pareja (tabla gigante)
         canton: "01",
-        // eslint-disable-next-line no-restricted-syntax -- sin constante: distrito sin pareja (tabla gigante)
         distrito: "01",
         otrasSenas: "<<YOUR_ADDRESS>>",
       },

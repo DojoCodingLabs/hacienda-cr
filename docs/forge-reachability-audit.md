@@ -5,9 +5,7 @@ Read-only source assessment on 17 October 2026 against released commit
 current call paths and existing regression evidence. It changes no published
 behavior, dependency, trust policy or release version.
 
-> **Status 2026-11-26:** Forge 1.4.1 (2026-10-27) fixed upstream issue #1149 and the SDK now requires `node-forge` `^1.4.4`. See the final section.
-
-## Dependency finding at 0.6.0 (historical)
+## Unresolved dependency finding
 
 Runtime `pnpm audit --prod --json` still reports one high finding and no
 critical/moderate/low findings: node-forge 1.4.0,
@@ -143,13 +141,13 @@ pnpm install --frozen-lockfile
 pnpm --filter @dojocoding/hacienda-shared build
 pnpm --filter @dojocoding/hacienda-sdk test src/signing/response-verifier-adversarial.spec.ts src/signing/response-verifier.spec.ts src/signing/security.spec.ts src/signing/p12-loader.spec.ts src/signing/signer.spec.ts
 pnpm --filter @dojocoding/hacienda-sdk typecheck
-pnpm exec eslint packages/sdk/src/signing/response-verifier-adversarial.spec.ts
+pnpm exec biome lint packages/sdk/src/signing/response-verifier-adversarial.spec.ts
 npm view node-forge version dist.integrity --json
 pnpm audit --prod --json
 ```
 
 The five focused signing/response files pass **40/40 tests**, including both
-nested-DER variants in the new test. SDK type checking and scoped ESLint pass.
+nested-DER variants in the new test. SDK type checking and scoped Biome lint pass.
 The production audit exits 1 with exactly one high finding (this Forge advisory);
 no critical, moderate, low or informational runtime finding is reported.
 
@@ -157,39 +155,3 @@ The runtime advisory remains visible and issue #69 remains open for the reviewed
 patch/replacement and any required release/consumer update. These tests and audit
 documentation alone require no Changeset or npm publication. No real certificate,
 Hacienda credential, provider request, shared database or cloud setting is used.
-
-## Update 2026-10-23: parser PKCS#12 como peer opcional
-
-The SDK no longer declares `node-forge` as a required runtime dependency. It is
-now an optional peer dependency resolved lazily inside `loadP12`, so a default
-install contains no PKCS#12 parser and `npm audit --omit=dev` no longer reports
-GHSA-86w9-cpqp-85rv for consumers that never load a `.p12`.
-
-This is exposure reduction, not remediation. Consumers that opt in by installing
-`node-forge` still carry the unpatched advisory, and the call-path assessment
-above still applies: the SDK does not invoke Forge's RSA signature verification.
-Issue #69 remains open for the upstream patch or a future parser replacement.
-
-Evidence added by this change:
-
-- `packages/sdk/src/signing/p12-loader-missing-dep.spec.ts` proves the loader
-  fails closed with an actionable `SigningError` when the parser is absent.
-- `packages/sdk/src/signing/p12-loader-manifest.spec.ts` pins the manifest
-  invariant (no runtime dependency, optional peer, dev dependency for tests).
-- `scripts/verify-packages.mjs` installs the packed tarballs twice: one consumer
-  opts in and signs, another omits the parser, asserts the actionable failure,
-  and checks that the installed tree and production audit exclude `node-forge`.
-
-## Update 2026-11-26: fixed upstream, floor raised
-
-[Upstream issue #1149](https://github.com/digitalbazaar/forge/issues/1149) closed
-on 2026-10-27 with Forge 1.4.1. The npm audit database now reports
-GHSA-86w9-cpqp-85rv as patched in 1.4.1; the GitHub advisory record still lists no
-first patched version. Forge 1.4.1–1.4.4 also fix further advisories against
-1.4.0–1.4.2, including GHSA-jc66-7q78-782g (PKCS#12 MAC forgery, on the `loadP12`
-path) and GHSA-6qrw-m8cv-hcxf. The SDK optional peer and the CLI dependency now
-require `^1.4.4`; the lockfile resolves 1.4.4 and `pnpm audit --prod` reports no
-findings. `response-verifier-adversarial.spec.ts` now asserts that the installed Forge
-rejects the advisory-shaped DigestInfo (1.4.0 accepted it) while the SDK native
-verifier still rejects it. The call-path assessment above remains historical evidence. Issue #69 can be
-closed once 0.14.0 is published with this floor.

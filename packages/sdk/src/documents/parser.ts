@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+// biome-ignore-all lint/suspicious/noExplicitAny: migrado desde suppressión previa
 /**
  * Strict inverse of unsigned legacy SDK-builder XML (Hacienda v4.4).
  * Rejects signatures, unknown fields, alternate serialization and decimals that

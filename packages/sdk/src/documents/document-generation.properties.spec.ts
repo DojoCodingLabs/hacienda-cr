@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+// biome-ignore-all lint/suspicious/noExplicitAny: migrado desde suppressión previa
 /**
  * A4 — Propiedades de generación de documentos.
  */

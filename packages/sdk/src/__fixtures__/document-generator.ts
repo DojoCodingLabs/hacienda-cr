@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-non-null-assertion, @typescript-eslint/no-dynamic-delete */
+// biome-ignore-all lint/suspicious/noExplicitAny lint/style/noNonNullAssertion: migrado desde suppressión previa
 /**
  * fast-check arbitrary for structurally valid v4.4 documents.
  *

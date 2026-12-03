@@ -86,7 +86,7 @@ function formatDateDDMMYY(date: Date): string {
 function generateSecurityCode(): string {
   const array = new Uint32Array(1);
   globalThis.crypto.getRandomValues(array);
-  // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- array has exactly 1 element
+  // biome-ignore lint/style/noNonNullAssertion: array has exactly 1 element
   const code = array[0]! % 100_000_000;
   return String(code).padStart(8, "0");
 }

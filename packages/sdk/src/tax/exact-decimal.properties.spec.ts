@@ -154,7 +154,8 @@ describe("kernel monetario", () => {
 
 /** A generated discount entry of the exact ordinary case. */
 type GeneratedDiscount =
-  { codigoDescuento: "04"; porcentaje: string } | { codigoDescuento: "05"; montoDescuento: string };
+  | { codigoDescuento: "04"; porcentaje: string }
+  | { codigoDescuento: "05"; montoDescuento: string };
 
 /** A generated line of the exact ordinary case. */
 interface GeneratedLine {

@@ -18,7 +18,7 @@ shared directly. Put reusable domain logic in shared or SDK, not in an adapter.
 
 ## Workflow and verification
 
-Use Node.js 22.22.1+ for repository tooling and the pnpm version pinned in `package.json`.
+Use Node.js 22.13+ for repository tooling and the pnpm version pinned in `package.json`.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -30,6 +30,10 @@ script regressions, and installed-package checks. It requires native `xmllint`
 and explicitly disables live credential tests. See [testing](docs/testing.md)
 for focused commands and prerequisites. Workspace imports resolve built outputs;
 rebuild dependencies before running package tests directly.
+
+Lint and formatting use [Biome](https://biomejs.dev): `pnpm lint` runs the
+workspace lint (`biome check` per package) and `pnpm format` checks formatting
+(`biome format`); pre-commit formatting runs `biome format --write`.
 
 Inspect `git status` before editing. Preserve existing changes and untracked
 files; isolate work in a separate checkout when necessary. Do not reset, stash,
@@ -71,10 +75,8 @@ ambiguous submission failure, query the same clave before deciding to resubmit.
 
 ## Documentation map
 
-- [Support matrix](docs/support-matrix.md): per-family build, XSD, signing, submit and real evidence status; REP submission is refused (`UnsupportedDocumentFamilyError`); MR is submittable with `consecutivoReceptor` and tracked by `{clave}-{consecutivoReceptor}`; the POST party mapping (FEC and MR included) lives in `buildSubmissionRequest` and is sandbox-verified for FEC. Keep it in step with `getFamilySupport()`.
-- [Forge reachability and nested-DER regression](docs/forge-reachability-audit.md): historical source trace and native response-verifier boundary; fixed in Forge 1.4.1, floor `^1.4.4` since 0.14.0.
+- [Forge reachability and nested-DER regression](docs/forge-reachability-audit.md): historical source trace and current native response-verifier boundary; advisory remains open.
 
-- [0.14.0 preparation](docs/release-0140-readiness.md): included and excluded PRs, migration notes, audit before/after and mutation finding.
 - [Pause and continuation checkpoint](docs/pause-context-2026-10-18.md): all eight issue dispositions, published versus source-only identity and explicit resume criteria.
 - [Published 0.10.0](docs/release-0100-published.md): exact registry bytes, provenance, single indexing recovery and remaining fiscal/application gates.
 - [0.10.0 preparation](docs/release-0100-readiness.md): completed exact-source APIs, remaining REP/recipient transport boundaries and reviewed release gates.
@@ -84,7 +86,6 @@ ambiguous submission failure, query the same clave before deciding to resubmit.
 - [Published 0.7.0 release](docs/release-070-published.md): exact artifact/provenance verification, indexing recovery and advisory limits.
 - [0.8.0 source-only readiness](docs/release-080-readiness.md): version preparation, history migration and remaining publication/adoption gates.
 
-- [Roadmap](docs/roadmap.md): readiness scorecard and prioritized P0/P1/P2 work toward 1.0.
 - [Architecture](docs/architecture.md): ownership and document lifecycle.
 - [Testing](docs/testing.md): local checks, isolation, and live-test boundaries.
 - [Contributing](CONTRIBUTING.md): PR workflow and Changesets.
@@ -102,7 +103,6 @@ Turborepo configuration, task behavior, and CLI commands can vary between instal
 Read `docs/README.md` inside that installed package first, then read the relevant pages from its `docs/` directory before changing Turborepo configuration or commands. Heed deprecation notices. These bundled docs match the installed package version and are available without network access.
 
 This block is written and re-added by `turbo` before repository-scoped commands when an AI agent is detected. In the Turborepo source repository, its template is defined in `crates/turborepo-cli/src/cli/agent_guidance.rs`. Removing the managed block while updates are enabled means a later qualifying invocation will add it again. Set `"agentGuidance": false` in the root `turbo.json` or `turbo.jsonc` to opt out; this does not remove an existing block. Keep the block committed with your work to avoid an uncommitted change on the next agent invocation.
-
 <!-- END:turborepo-agent-rules -->
 
 ## Exact ordinary FE boundary

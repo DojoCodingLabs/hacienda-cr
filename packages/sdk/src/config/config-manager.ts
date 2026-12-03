@@ -225,7 +225,6 @@ export async function deleteProfile(
     return false;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
   delete configFile[profileName];
   await writeConfigFile(configFile, options.configDir);
   return true;

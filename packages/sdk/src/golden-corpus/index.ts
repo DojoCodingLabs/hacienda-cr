@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+// biome-ignore-all lint/suspicious/noExplicitAny: migrado desde suppressión previa
 import type { DocumentoElectronico } from "@dojocoding/hacienda-shared";
 import * as D from "../documents/index.js";
 import { fixtureClave } from "../__fixtures__/identity.js";

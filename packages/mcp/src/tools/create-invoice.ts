@@ -277,7 +277,6 @@ export function registerCreateInvoiceTool(server: McpServer): void {
         });
 
         // 4. Build consecutive number (branch + POS + doc type + sequence)
-        // eslint-disable-next-line no-restricted-syntax -- cero de relleno de padStart, no un código de catálogo
         const seq = String(sequence).padStart(10, "0");
         let numeroConsecutivo = `${branch}${pos}${docTypeCode}${seq}`;
 
@@ -388,7 +387,6 @@ export function registerCreateInvoiceTool(server: McpServer): void {
           sequence: allocatedSequence,
           situation: Situation.NORMAL,
         });
-        // eslint-disable-next-line no-restricted-syntax -- cero de relleno de padStart, no un código de catálogo
         numeroConsecutivo = `${branch}${pos}${docTypeCode}${String(allocatedSequence).padStart(10, "0")}`;
         factura.clave = clave;
         factura.numeroConsecutivo = numeroConsecutivo;

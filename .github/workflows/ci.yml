@@ -2,10 +2,11 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [ main ]
   pull_request:
     # Every PR gets CI, including stacked PRs whose base is another branch.
-    types: [opened, synchronize, reopened, edited, ready_for_review]
+    types: [ opened, synchronize, reopened, edited, ready_for_review ]
+    branches: [ main ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -52,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [22, 24]
+        node: [ 22, 24 ]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
