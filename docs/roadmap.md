@@ -165,7 +165,7 @@ Size: S ≤ 1 day, M ≤ 1 week, L > 1 week. "Dep" lists the items each depends 
 - **P2-5** CLI submit for the other families via the P0-7 helper. MCP sign/submit handoff stays out of scope unless requested. Size M.
 - **P2-6** Publish `@dojocoding/hacienda-mock`, or mark it private. Size S.
 - **P2-7** Optional explicit 2024/v4.4 opt-in for historical validation (from #120). Size S.
-- **P2-8** Close or archive stale openspec changes once #85 is resolved (`finalize-exact-domestic-v1-family-contracts`, 10 open). Size S.
+- **P2-8** Close or archive stale openspec changes now that #85 is resolved (sandbox evidence for the replacement FE and the foreign-service and used-goods FEC recorded 2026-12-03; REP tracked separately under P1-2) (`finalize-exact-domestic-v1-family-contracts`, 10 open). Size S.
 - **P2-9** Clear the remaining audit item: ExcelJS→uuid moderate, dev-only (`sdk-audit-2026-10-21.md`). Size S.
 
 ## 4. Suggested release sequence

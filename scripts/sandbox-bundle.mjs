@@ -42,6 +42,14 @@ export const FAMILY_IDENTITY = {
   NCP: { type: "03", owner: originalIssuerId },
   ND: { type: "02", owner: originalIssuerId },
   FEC: { type: "08", owner: (input) => input?.receptor?.identificacion?.numero },
+  FECX: { type: "08", owner: (input) => input?.receptor?.identificacion?.numero },
+  FECU: { type: "08", owner: (input) => input?.receptor?.identificacion?.numero },
+  FER: {
+    type: "01",
+    owner: (input) => input?.replacement?.emisor?.identificacion?.numero,
+    clave: (input) => input?.replacement?.clave,
+    numeroConsecutivo: (input) => input?.replacement?.numeroConsecutivo,
+  },
   MR: {
     type: "01",
     owner: originalIssuerId,

@@ -32,16 +32,16 @@ local signature check does not by itself establish Hacienda acceptance.
 
 ## Matrix
 
-| Family                            | Codes    | Legacy Number builder | Decimal-text builder | Exact builder (named cases)                                         | XSD conformance¹ | Signing² | Submit      | Sandbox evidence      | Production evidence |
-| --------------------------------- | -------- | --------------------- | -------------------- | ------------------------------------------------------------------- | ---------------- | -------- | ----------- | --------------------- | ------------------- |
-| FE Factura Electrónica            | 01       | yes                   | yes                  | ordinary IVA13 (`buildExactFacturaXml`), replacement                | yes              | tested   | allowed     | accepted, SDK 0.12.1³ | none                |
-| TE Tiquete Electrónico            | 04       | yes                   | yes                  | `buildExactTiqueteXml`                                              | yes              | tested   | allowed     | accepted, SDK 0.12.1³ | none                |
-| NC Nota de Crédito                | 03       | yes                   | yes                  | total and partial                                                   | yes              | tested   | allowed⁶    | accepted, 2026-12-02⁶ | none                |
-| ND Nota de Débito                 | 02       | yes                   | yes                  | `buildExactNotaDebitoXml`                                           | yes              | tested   | allowed⁶    | accepted, 2026-12-02⁶ | none                |
-| FEC Factura Electrónica de Compra | 08       | yes                   | yes                  | domestic ordinary IVA13, foreign-service IVA13, used personal goods | yes              | tested   | allowed⁴    | accepted, 2026-12-03⁴ | none                |
-| FEE Factura de Exportación        | 09       | yes                   | yes                  | none                                                                | yes              | untested | unverified  | none                  | none                |
-| REP Recibo Electrónico de Pago    | 10       | yes                   | yes                  | none                                                                | yes              | untested | **refused** | none                  | none                |
-| MR Mensaje Receptor               | 05/06/07 | yes                   | yes                  | `buildExactMensajeReceptorXml`                                      | yes              | tested   | allowed⁵    | accepted⁵             | none                |
+| Family                            | Codes    | Legacy Number builder | Decimal-text builder | Exact builder (named cases)                                         | XSD conformance¹ | Signing² | Submit      | Sandbox evidence       | Production evidence |
+| --------------------------------- | -------- | --------------------- | -------------------- | ------------------------------------------------------------------- | ---------------- | -------- | ----------- | ---------------------- | ------------------- |
+| FE Factura Electrónica            | 01       | yes                   | yes                  | ordinary IVA13 (`buildExactFacturaXml`), replacement                | yes              | tested   | allowed     | accepted, SDK 0.12.1³⁷ | none                |
+| TE Tiquete Electrónico            | 04       | yes                   | yes                  | `buildExactTiqueteXml`                                              | yes              | tested   | allowed     | accepted, SDK 0.12.1³  | none                |
+| NC Nota de Crédito                | 03       | yes                   | yes                  | total and partial                                                   | yes              | tested   | allowed⁶    | accepted, 2026-12-02⁶  | none                |
+| ND Nota de Débito                 | 02       | yes                   | yes                  | `buildExactNotaDebitoXml`                                           | yes              | tested   | allowed⁶    | accepted, 2026-12-02⁶  | none                |
+| FEC Factura Electrónica de Compra | 08       | yes                   | yes                  | domestic ordinary IVA13, foreign-service IVA13, used personal goods | yes              | tested   | allowed⁴    | accepted, 2026-12-03⁴  | none                |
+| FEE Factura de Exportación        | 09       | yes                   | yes                  | none                                                                | yes              | untested | unverified  | none                   | none                |
+| REP Recibo Electrónico de Pago    | 10       | yes                   | yes                  | none                                                                | yes              | untested | **refused** | none                   | none                |
+| MR Mensaje Receptor               | 05/06/07 | yes                   | yes                  | `buildExactMensajeReceptorXml`                                      | yes              | tested   | allowed⁵    | accepted⁵              | none                |
 
 1. The legacy builder fixtures validate against both vendored official XSD
    generations (2024 and 2026) with native `xmllint`
@@ -53,8 +53,10 @@ local signature check does not by itself establish Hacienda acceptance.
    A synthetic certificate proves XML mechanics, not signer authority.
 3. A factura and a tiquete built and signed with SDK 0.12.1 reached a terminal
    `aceptado` in the sandbox. See [sandbox 403 investigation](testing/sandbox-403-debug.md).
-4. Domestic ordinary FEC only; the POST party mapping is sandbox-verified. See
-   [FEC POST party mapping](#fec-post-party-mapping).
+4. All three named FEC cases were accepted: domestic ordinary (the POST party
+   mapping is sandbox-verified, see [FEC POST party mapping](#fec-post-party-mapping)),
+   foreign-service IVA13 and used personal goods (see
+   [issue #85 cases](#sandbox-evidence-2026-12-03-issue-85-cases)).
 5. Submittable with `consecutivoReceptor`; see
    [MensajeReceptor transport](#mensajereceptor-transport). The wire format was
    accepted in one exploratory sandbox run outside the SDK's gated API
@@ -66,6 +68,9 @@ local signature check does not by itself establish Hacienda acceptance.
    `scripts/validate-sdk-sandbox.mjs` with private evidence bundles (see
    [sandbox evidence](#sandbox-evidence-2026-12-02) and the
    [roadmap](roadmap.md)).
+7. The exact replacement of a rejected FE (`buildExactFacturaReplacementXml`,
+   reference 10/16) was accepted on 2026-12-03; see
+   [issue #85 cases](#sandbox-evidence-2026-12-03-issue-85-cases).
 
 "Submit: allowed" means the SDK submits the family and a real sandbox acceptance
 is recorded. "unverified" means the SDK submits it but no real acceptance of
@@ -315,8 +320,30 @@ This run predates the SDK's MR transport (see [MensajeReceptor transport](#mensa
 
 A written Hacienda clarification of the FEC POST `emisor`/`receptor` semantics,
 or a supervised production FEC, would establish the production rule. Until
-then the SDK keeps the sandbox-accepted XML Emisor mapping. The foreign-service
-and used-goods FEC cases have no sandbox run.
+then the SDK keeps the sandbox-accepted XML Emisor mapping.
+
+### Sandbox evidence (2026-12-03): issue #85 cases
+
+Three named exact cases were signed by the SDK and submitted through
+`scripts/validate-sdk-sandbox.mjs` (runner families `FECX`, `FECU` and `FER`).
+Each private evidence bundle verifies as `VALID`.
+
+| Case                                                                      | Builder                                                 | Result                    |
+| ------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------- |
+| FEC foreign service, IVA13: supplier type 05, reference 16 / code 11      | `buildExactFacturaCompraForeignServiceIva13Xml`         | **aceptado**, no warnings |
+| FEC used personal goods, non-subject: supplier type 06, sale condition 13 | `buildExactFacturaCompraUsedPersonalGoodsNonSubjectXml` | **aceptado**, no warnings |
+| FE replacing a rejected FE: reference 10 / code 16 to the rejected clave  | `buildExactFacturaReplacementXml`                       | **aceptado**, -37 only    |
+
+- Neither FEC supplier is registered in the RUT. Unlike the domestic case, the
+  sandbox does not require an _Inscrito_ supplier for types 05 and 06.
+- The used-goods line needs a goods CABYS code that exists in the catalogue. A
+  synthetic code was rejected with -400, and a real one was accepted.
+- The replacement referenced an FE that the sandbox had rejected on 2026-12-02.
+  Its -37 is the issuer-address observation described below.
+
+These runs show that Hacienda accepts the XML. They do not show that a real
+transaction qualifies for these tax treatments; that remains the integrator's
+and accountant's decision.
 
 ## Hacienda observation -37 (issuer address)
 
