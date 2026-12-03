@@ -299,7 +299,7 @@ error de entorno, no como deriva del artefacto.
 
 - **WHEN** la verificación regenera `codes.json` a partir de las fuentes del
   árbol actual, en un directorio temporal, aplica a ambos lados el formateo
-  del repositorio (`.prettierrc`) y compara el resultado byte a byte con
+  del repositorio (Biome) y compara el resultado byte a byte con
   `packages/sdk/schemas/codes.json`
 - **THEN** ambos son idénticos y la verificación termina sin fallar, sin
   haber modificado ningún archivo del repo
