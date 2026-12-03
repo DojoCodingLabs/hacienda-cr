@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { buildClave, Situation } from "../packages/sdk/dist/index.js";
-import { digest, writeRunManifest } from "./sandbox-bundle.mjs";
+import { digest, isSandboxReceiptPath, writeRunManifest } from "./sandbox-bundle.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const runner = fileURLToPath(new URL("./validate-sdk-sandbox.mjs", import.meta.url));
@@ -419,4 +419,128 @@ test("verify re-audits a signed FEC bundle offline and detects tampering", async
 
 test("verify takes exactly one directory argument", () => {
   assert.equal(run("verify", {}, ["/tmp", "extra"]).code, "VALIDATION_FAILED");
+});
+
+// --- MensajeReceptor (MR): posted under the original FE clave -------------
+const MR_CONSECUTIVE = "00100001050000000001";
+function mrInput() {
+  return {
+    caseCode: "MR-domestic-ordinary-fe-iva13-v1",
+    original: feInput(),
+    fechaEmisionDoc: "2026-10-18T13:00:00-06:00",
+    numeroConsecutivoReceptor: MR_CONSECUTIVE,
+    mensaje: "1",
+  };
+}
+
+test("the receipt allow-list admits the MR composite status path only", () => {
+  const clave = "5".repeat(50);
+  assert.equal(isSandboxReceiptPath("/recepcion/v1/recepcion"), true);
+  assert.equal(isSandboxReceiptPath(`/recepcion/v1/recepcion/${clave}`), true);
+  assert.equal(isSandboxReceiptPath(`/recepcion/v1/recepcion/${clave}-${MR_CONSECUTIVE}`), true);
+  for (const path of [
+    `/recepcion/v1/recepcion/${clave}-`,
+    `/recepcion/v1/recepcion/${clave}-${MR_CONSECUTIVE}1`,
+    `/recepcion/v1/recepcion/${clave}-${MR_CONSECUTIVE.slice(1)}`,
+    `/recepcion/v1/recepcion/${clave}-${MR_CONSECUTIVE}-${MR_CONSECUTIVE}`,
+    `/recepcion/v1/recepcion/${clave}/${MR_CONSECUTIVE}`,
+    `/recepcion/v1/recepcion/${clave.slice(1)}-${MR_CONSECUTIVE}`,
+    `/recepcion/v1/comprobantes/${clave}`,
+  ])
+    assert.equal(isSandboxReceiptPath(path), false, path);
+});
+
+test("MR document run builds, validates and signs offline", () => {
+  withRun({ "document.json": { family: "MR", input: mrInput() } }, (dir) => {
+    const result = runOk("sign", signEnv(), [dir]);
+    assert.equal(result.signed, true);
+    assert.equal(result.networkRequests, 0);
+    const input = mrInput();
+    // The identity is the composite key, never the original clave alone.
+    assert.equal(result.identityHash, digest(`${input.original.clave}-${MR_CONSECUTIVE}`));
+    assert.notEqual(result.identityHash, digest(input.original.clave));
+    const signed = readFileSync(join(dir, "signed.xml"), "utf8");
+    assert.match(signed, /<MensajeReceptor/);
+    assert.match(signed, new RegExp(`<Clave>${input.original.clave}</Clave>`));
+    assert.match(signed, new RegExp(`<NumeroConsecutivoReceptor>${MR_CONSECUTIVE}<`));
+  });
+});
+
+test("MR document run binds the original clave and a consistent receiver consecutive", () => {
+  const foreign = mrInput();
+  foreign.original.clave = claveFor(foreign.original, "3101999999");
+  withRun({ "document.json": { family: "MR", input: foreign } }, (dir) =>
+    assert.equal(run("sign", signEnv(), [dir]).code, "IDENTITY_MISMATCH"),
+  );
+  // A 06 consecutive with mensaje 1 (accept) is refused before signing.
+  const mismatched = { ...mrInput(), numeroConsecutivoReceptor: "00100001060000000001" };
+  withRun({ "document.json": { family: "MR", input: mismatched } }, (dir) =>
+    assert.equal(run("sign", signEnv(), [dir]).code, "INVALID_DOCUMENT_INPUT"),
+  );
+});
+
+test("an MR submit still requires the explicit submit opt-in before any network", () => {
+  withRun({ "document.json": { family: "MR", input: mrInput() } }, (dir) => {
+    assert.equal(
+      run("submit", { HACIENDA_SANDBOX_TEST: "1" }, [dir]).code,
+      "SUBMIT_OPT_IN_REQUIRED",
+    );
+    assert.ok(!existsSync(join(dir, "validation-attempt.json")));
+  });
+});
+
+test("verify re-audits an MR bundle keyed by the composite and refuses a bare-clave identity", async () => {
+  const dir = tempRun();
+  try {
+    const input = mrInput();
+    const clave = input.original.clave;
+    writeFileSync(join(dir, "document.json"), JSON.stringify({ family: "MR", input }));
+    runOk("sign", signEnv(), [dir]);
+    const signed = readFileSync(join(dir, "signed.xml"));
+    // Synthetic stand-ins for the artifacts a submit would capture; no POST happens here.
+    writeFileSync(
+      join(dir, "request.body.json"),
+      JSON.stringify({
+        clave,
+        consecutivoReceptor: MR_CONSECUTIVE,
+        comprobanteXml: signed.toString("base64"),
+      }),
+    );
+    writeFileSync(
+      join(dir, "response.raw.json"),
+      JSON.stringify({ clave: `${clave}-${MR_CONSECUTIVE}`, "ind-estado": "aceptado" }),
+    );
+    writeFileSync(
+      join(dir, "validation-result.json"),
+      JSON.stringify({ class: "ACCEPTED", result: { status: "aceptado" } }),
+    );
+    const manifest = await writeRunManifest({
+      directory: dir,
+      clave,
+      consecutivoReceptor: MR_CONSECUTIVE,
+      identityHash: digest(`${clave}-${MR_CONSECUTIVE}`),
+      family: "MR",
+      outcomeClass: "ACCEPTED",
+      missingReason: "unresolved at manifest build",
+    });
+    assert.equal(manifest.documentType, "05");
+    assert.equal(manifest.consecutivoReceptor, MR_CONSECUTIVE);
+    const valid = spawnRunner("verify", {}, [dir]);
+    assert.equal(valid.status, 0, valid.stdout);
+    assert.deepEqual(JSON.parse(valid.stdout.trim().split("\n").at(-1)), {
+      ok: true,
+      result: "VALID",
+      causedBy: null,
+    });
+    // A manifest identity bound to the original clave alone is refused.
+    writeFileSync(
+      join(dir, "manifest.json"),
+      JSON.stringify({ ...manifest, identityHash: digest(clave) }),
+    );
+    const corrupt = spawnRunner("verify", {}, [dir]);
+    assert.equal(corrupt.status, 1);
+    assert.equal(JSON.parse(corrupt.stdout.trim().split("\n").at(-1)).causedBy, "identity");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -13,7 +13,10 @@ Proportionality 05 omits activity; rejection in this named case omits IVA decisi
 Credit cannot exceed original tax and expense cannot exceed original total.
 The legacy Number builder remains available with unchanged serialization.
 
-The source API is published in [0.10.0](release-0100-published.md); recipient transport remains unimplemented. Required V1 integration still includes
+The source API is published in [0.10.0](release-0100-published.md). Recipient
+transport is now implemented after an exploratory sandbox run observed the
+composite status key: see [MensajeReceptor transport](support-matrix.md#mensajereceptor-transport).
+Required V1 integration still includes
 original institutional acceptance, authentic buyer signer, durable current
 permissions/sequence/custody, legal timing, other original families, transport,
 recipient-specific recovery and institutional outcome correlation.
@@ -21,8 +24,9 @@ recipient-specific recovery and institutional outcome correlation.
 The [official API](https://www.hacienda.go.cr/docs/ComprobantesElectronicosAPI.html)
 requires consecutivoReceptor for confirmation but documents generic status by
 original clave. A response without that consecutive cannot distinguish a new
-confirmation from the original invoice's result. No generic getStatus shortcut
-or invented composite route is introduced. See the
+confirmation from the original invoice's result. That was the state of the
+public documentation; the composite route `GET /recepcion/{clave}-{consecutivoReceptor}`
+the SDK now uses was observed in the sandbox (2026-12-03), not invented. See the
 [primary contract](../openspec/changes/add-exact-recipient-message/design.md).
 
 An explicit positive credit outside proportionality requires the actual receiver

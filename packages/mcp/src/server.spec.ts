@@ -1121,14 +1121,20 @@ describe("MCP Server", () => {
   // -------------------------------------------------------------------------
 
   describe("resource: family-support", () => {
-    it("returns the SDK support matrix with REP and MR refused", async () => {
+    it("returns the SDK support matrix with REP refused and MR unverified", async () => {
       const data = (await readJsonResource(client, "hacienda://reference/family-support")) as {
         docsUrl: string;
         families: { family: string; submit: string }[];
       };
       expect(data.docsUrl).toMatch(/support-matrix\.md$/);
       const submit = Object.fromEntries(data.families.map((row) => [row.family, row.submit]));
-      expect(submit).toMatchObject({ REP: "refused", MR: "refused", FEC: "allowed" });
+      expect(submit).toMatchObject({
+        REP: "refused",
+        MR: "unverified",
+        FEC: "allowed",
+        NC: "allowed",
+        ND: "allowed",
+      });
     });
   });
 

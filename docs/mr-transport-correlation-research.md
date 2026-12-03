@@ -1,5 +1,14 @@
 # Mensaje Receptor transport and outcome correlation audit
 
+> **Update 2026-12-03.** A separately authorized exploratory sandbox run
+> observed the MR wire format: POST with the original clave plus
+> `consecutivoReceptor` (HTTP 202), status at
+> `GET /recepcion/{clave}-{consecutivoReceptor}`, and a response `clave` equal
+> to that composite. The SDK's MR transport (roadmap P1-1) is built on that
+> observation, not on the public documentation reviewed below. See
+> [MensajeReceptor transport](support-matrix.md#mensajereceptor-transport). The
+> audit below is kept as the historical record.
+
 Observed 2026-10-18. Read-only public documentation research. No authenticated
 Hacienda request, live submission, account access or message sent. This audit changes documentation only; it does not implement transport. The original
 dirty SDK checkout was not used.

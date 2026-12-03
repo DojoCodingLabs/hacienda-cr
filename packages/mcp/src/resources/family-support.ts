@@ -3,7 +3,8 @@
  *
  * Exposes the SDK `getFamilySupport()` matrix so an MCP client knows which
  * families can be built, signed and submitted. This server has no signing or
- * submission tool; REP and MensajeReceptor submission is refused by the SDK.
+ * submission tool; the SDK refuses REP submission and requires consecutivoReceptor
+ * for a MensajeReceptor.
  *
  * @module resources/family-support
  */
@@ -20,7 +21,7 @@ export function registerFamilySupportResource(server: McpServer): void {
     {
       description:
         "Document-family support matrix: build, XSD, signing and submit status plus real " +
-        "Hacienda evidence per family. REP and MensajeReceptor submission is refused.",
+        "Hacienda evidence per family. REP submission is refused; MensajeReceptor needs consecutivoReceptor.",
       mimeType: "application/json",
     },
     async () => ({

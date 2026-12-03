@@ -28,7 +28,15 @@ export type {
   ReconcileResult,
   ReconcileNotFound,
   SubmitDocumentOptions,
+  StatusQueryOptions,
 } from "./submission.js";
+
+// MensajeReceptor transport identity
+export {
+  recipientMessageKey,
+  submissionStatusKey,
+  isRecipientConsecutive,
+} from "./recipient-message.js";
 
 // Document-family support matrix and submission gate
 export {

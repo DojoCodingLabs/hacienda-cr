@@ -130,7 +130,7 @@ Size: S ≤ 1 day, M ≤ 1 week, L > 1 week. "Dep" lists the items each depends 
 
 ### P1: required for 1.0
 
-**P1-1 MensajeReceptor transport.** Add `consecutivoReceptor` to the submission type, plus an MR-specific outcome model that never infers MR acceptance from the original FE and never repeats an ambiguous POST. Evidence: `mr-transport-correlation-research.md` §Conclusion. Acceptance: a sandbox MR run with evidence bundle. Size L. Dep: P0-2/P0-3, sandbox credentials.
+**P1-1 MensajeReceptor transport.** Add `consecutivoReceptor` to the submission type, plus an MR-specific outcome model that never infers MR acceptance from the original FE and never repeats an ambiguous POST. Evidence: `mr-transport-correlation-research.md` §Conclusion. Acceptance: a sandbox MR run with evidence bundle. Size L. Dep: P0-2/P0-3, sandbox credentials. Status: SDK transport implemented on the wire format an exploratory sandbox run observed on 2026-12-03 (composite key `{clave}-{consecutivoReceptor}`; persistent `DocumentStore` delivery refuses MR); the runner has an `MR` family. Open: the SDK-path sandbox bundle.
 
 **P1-2 REP exact producer and oracle.** Implement 08→09 and 10→11, the reduced line and summary, and cumulative-payment authority, following `exact-rep-source/tasks.md`. Evidence: `rep-monetary-oracle-research.md` (RLIVA 40 bis: partial payments first discharge deferred tax). Acceptance: reviewed oracle, accountant sign-off, then sandbox tasks 6.2–6.5. Size L. Dep: accountant (§5).
 

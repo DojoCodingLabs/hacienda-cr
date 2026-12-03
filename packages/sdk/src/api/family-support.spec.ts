@@ -1,5 +1,6 @@
 /**
- * Support matrix and REP/MR submission gate (roadmap P0-9).
+ * Support matrix and submission gate: REP refused (roadmap P0-9), MR
+ * submittable only with a consistent consecutivoReceptor (roadmap P1-1).
  */
 
 import { mkdtemp, rm } from "node:fs/promises";
@@ -17,7 +18,7 @@ import {
 import { submitDocument } from "./submission.js";
 import { submitAndWait } from "./orchestrator.js";
 import type { HttpClient } from "./http-client.js";
-import { HaciendaErrorCode, UnsupportedDocumentFamilyError } from "../errors.js";
+import { HaciendaErrorCode, UnsupportedDocumentFamilyError, ValidationError } from "../errors.js";
 import { buildReciboPagoXml } from "../documents/recibo-pago-builder.js";
 import { buildMensajeReceptorXml } from "../documents/mensaje-receptor-builder.js";
 import { buildFacturaXml } from "../documents/factura-builder.js";
@@ -68,21 +69,27 @@ describe("getFamilySupport", () => {
     expect(matrix.every((row) => row.productionEvidence === null)).toBe(true);
   });
 
-  it("records sandbox evidence for FE, TE and FEC", () => {
+  it("records SDK-path sandbox evidence for FE, TE, NC, ND and FEC, and exploratory evidence for MR", () => {
     const withEvidence = getFamilySupport()
       .filter((row) => row.sandboxEvidence !== null)
       .map((row) => row.family);
-    expect(withEvidence).toEqual(["FE", "TE", "FEC"]);
+    expect(withEvidence).toEqual(["FE", "TE", "NC", "ND", "FEC", "MR"]);
+    const mr = getFamilySupport().find((row) => row.family === "MR");
+    expect(mr?.sandboxEvidence).toMatch(/^Exploratory/);
+    expect(mr?.note).toMatch(/\{clave\}-\{consecutivoReceptor\}/);
   });
 
-  it("refuses REP and MR, allows FEC (sandbox-verified party mapping)", () => {
+  it("refuses REP only; MR is submittable but unverified", () => {
     const submit = Object.fromEntries(getFamilySupport().map((row) => [row.family, row.submit]));
     expect(submit).toMatchObject({
       FE: "allowed",
       TE: "allowed",
+      NC: "allowed",
+      ND: "allowed",
       FEC: "allowed",
+      FEE: "unverified",
       REP: "refused",
-      MR: "refused",
+      MR: "unverified",
     });
   });
 });
@@ -129,16 +136,23 @@ describe("assertSubmittableDocument", () => {
     expect(error.message).toContain(error.docsUrl);
   });
 
-  it("refuses MR by root, by consecutivoReceptor or by an MR clave type", () => {
-    const mr = (facts: Parameters<typeof assertSubmittableDocument>[0]) => () =>
+  it("requires MR to carry a consecutivoReceptor, and only MR", () => {
+    const check = (facts: Parameters<typeof assertSubmittableDocument>[0]) => () =>
       assertSubmittableDocument(facts);
-    expect(mr({ xml: mrXml })).toThrow(UnsupportedDocumentFamilyError);
-    expect(mr({ xml: mrXml })).toThrow(/consecutivoReceptor/);
-    expect(mr({ xml: buildFacturaXml(SIMPLE_FACTURA), consecutivoReceptor: "1" })).toThrow(
-      /mr-transport-correlation-research\.md/,
+    expect(check({ xml: mrXml })).toThrow(ValidationError);
+    expect(check({ xml: mrXml })).toThrow(/requires consecutivoReceptor/);
+    expect(
+      check({
+        xml: mrXml,
+        clave: MENSAJE_ACEPTACION_TOTAL.clave,
+        consecutivoReceptor: MENSAJE_ACEPTACION_TOTAL.numeroConsecutivoReceptor,
+      }),
+    ).not.toThrow();
+    expect(check({ xml: buildFacturaXml(SIMPLE_FACTURA), consecutivoReceptor: "1" })).toThrow(
+      /only allowed with a MensajeReceptor/,
     );
     const mrTypeClave = `${"5".repeat(29)}05${"1".repeat(19)}`;
-    expect(mr({ clave: mrTypeClave })).toThrow(UnsupportedDocumentFamilyError);
+    expect(check({ clave: mrTypeClave })).toThrow(/original document's clave/);
   });
 
   it("lets FE and FEC through", () => {
@@ -158,14 +172,14 @@ describe("assertSubmittableDocument", () => {
 });
 
 describe("submit path refusal happens before any POST", () => {
-  it("submitDocument refuses REP and MR without network access", async () => {
+  it("submitDocument refuses REP, and MR without consecutivoReceptor, without network access", async () => {
     const { client, post } = mockClient();
     await expect(
       submitDocument(client, requestFor(repXml, SIMPLE_RECIBO_PAGO.clave)),
     ).rejects.toBeInstanceOf(UnsupportedDocumentFamilyError);
     await expect(
       submitDocument(client, requestFor(mrXml, MENSAJE_ACEPTACION_TOTAL.clave)),
-    ).rejects.toBeInstanceOf(UnsupportedDocumentFamilyError);
+    ).rejects.toBeInstanceOf(ValidationError);
     expect(post).not.toHaveBeenCalled();
   });
 
@@ -188,7 +202,7 @@ describe("submit path refusal happens before any POST", () => {
             consecutivoReceptor: "00100001050000000001",
           }),
         ),
-      ).rejects.toBeInstanceOf(UnsupportedDocumentFamilyError);
+      ).rejects.toThrow(/only allowed with a MensajeReceptor/);
       expect(post).not.toHaveBeenCalled();
     } finally {
       await rm(dir, { recursive: true, force: true });

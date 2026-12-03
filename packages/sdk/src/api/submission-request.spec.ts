@@ -33,6 +33,10 @@ import { buildFacturaXml } from "../documents/factura-builder.js";
 import { buildFacturaExportacionXml } from "../documents/factura-exportacion-builder.js";
 import { buildReciboPagoXml } from "../documents/recibo-pago-builder.js";
 import { buildMensajeReceptorXml } from "../documents/mensaje-receptor-builder.js";
+import { buildExactMensajeReceptorXml } from "../documents/exact-recipient-message-builder.js";
+import type { ExactRecipientMessageInput } from "@dojocoding/hacienda-shared";
+import { assertSubmittableRequest } from "./family-support.js";
+import { submissionStatusKey } from "./recipient-message.js";
 
 const PIN = "submission-request";
 let p12: Buffer;
@@ -157,18 +161,21 @@ describe("buildSubmissionRequest refusals", () => {
     expect((error as UnsupportedDocumentFamilyError).family).toBe("REP");
   });
 
-  it("refuses a MensajeReceptor with UnsupportedDocumentFamilyError", () => {
-    const error = (() => {
-      try {
-        buildSubmissionRequest(buildMensajeReceptorXml(MENSAJE_ACEPTACION_TOTAL));
-      } catch (caught) {
-        return caught;
-      }
-    })();
-    expect(error).toBeInstanceOf(UnsupportedDocumentFamilyError);
-    expect((error as UnsupportedDocumentFamilyError).family).toBe("MR");
+  it("requires the MR identification types and never infers them", () => {
+    const xml = buildMensajeReceptorXml(MENSAJE_ACEPTACION_TOTAL);
+    expect(() => buildSubmissionRequest(xml)).toThrow(/identificationTypes/);
+    expect(() => buildSubmissionRequest(xml)).toThrow(ValidationError);
   });
 
+  it("refuses MR-only options on any other family", () => {
+    const xml = buildFacturaXml(SIMPLE_FACTURA);
+    expect(() =>
+      buildSubmissionRequest(xml, { consecutivoReceptor: "00100001050000000001" }),
+    ).toThrow(/only to a MensajeReceptor/);
+    expect(() =>
+      buildSubmissionRequest(xml, { identificationTypes: { emisor: "02", receptor: "02" } }),
+    ).toThrow(/only to a MensajeReceptor/);
+  });
   it("refuses a clave that differs from the XML Clave", () => {
     const xml = buildFacturaXml(SIMPLE_FACTURA);
     const other =
@@ -232,5 +239,92 @@ describe("buildSubmissionRequest identification length boundary", () => {
       `<Numero>${LONG}</Numero>`,
     );
     expect(() => buildSubmissionRequest(xml)).toThrow(/POST emisor/);
+  });
+});
+
+describe("buildSubmissionRequest MensajeReceptor", () => {
+  const CONSECUTIVE = "00100001050000000001";
+  function mrInput(): ExactRecipientMessageInput {
+    return {
+      caseCode: "MR-domestic-ordinary-fe-iva13-v1",
+      original: exactNcFixture().original,
+      fechaEmisionDoc: "2026-10-18T13:00:00-06:00",
+      numeroConsecutivoReceptor: CONSECUTIVE,
+      mensaje: "1",
+    };
+  }
+  const typesOf = (input: ExactRecipientMessageInput) => ({
+    emisor: input.original.emisor.identificacion.tipo,
+    receptor: input.original.receptor.identificacion.tipo,
+  });
+
+  it("posts the original clave, original issuer, sender and consecutivoReceptor", async () => {
+    const input = mrInput();
+    const signed = await sign(buildExactMensajeReceptorXml(input));
+    const request = buildSubmissionRequest(signed, {
+      clave: input.original.clave,
+      consecutivoReceptor: CONSECUTIVE,
+      identificationTypes: typesOf(input),
+    });
+    expect(Object.keys(request)).toEqual([
+      "clave",
+      "fecha",
+      "emisor",
+      "receptor",
+      "consecutivoReceptor",
+      "comprobanteXml",
+    ]);
+    expect(request.clave).toBe(input.original.clave);
+    expect(request.fecha).toBe(input.fechaEmisionDoc);
+    expect(request.emisor).toEqual(party(input.original.emisor.identificacion));
+    expect(request.receptor).toEqual(party(input.original.receptor.identificacion));
+    expect(request.consecutivoReceptor).toBe(CONSECUTIVE);
+    expect(decoded(request.comprobanteXml)).toBe(signed);
+    expect(submissionStatusKey(request)).toBe(`${input.original.clave}-${CONSECUTIVE}`);
+    // The SDK submit gate accepts what the helper built.
+    expect(() => assertSubmittableRequest(request)).not.toThrow();
+  });
+
+  it("refuses an expected clave or consecutive that differs from the XML", () => {
+    const input = mrInput();
+    const xml = buildExactMensajeReceptorXml(input);
+    const identificationTypes = typesOf(input);
+    expect(() =>
+      buildSubmissionRequest(xml, {
+        identificationTypes,
+        consecutivoReceptor: "00100001050000000002",
+      }),
+    ).toThrow(/NumeroConsecutivoReceptor/);
+    const other = exactNdFixture().original.clave.replace(/.$/, (d) => (d === "1" ? "2" : "1"));
+    expect(() => buildSubmissionRequest(xml, { identificationTypes, clave: other })).toThrow(
+      /expected clave/,
+    );
+  });
+
+  it("refuses an identification type that does not fit the XML number", () => {
+    const input = mrInput();
+    const xml = buildExactMensajeReceptorXml(input);
+    // The original issuer is a 10-digit cédula jurídica; 01 requires 9 digits.
+    expect(() =>
+      buildSubmissionRequest(xml, {
+        identificationTypes: { emisor: "01", receptor: typesOf(input).receptor },
+      }),
+    ).toThrow(/identificationTypes\.emisor/);
+    expect(() =>
+      buildSubmissionRequest(xml, {
+        identificationTypes: { emisor: typesOf(input).emisor, receptor: "99" },
+      }),
+    ).toThrow(/identificationTypes\.receptor/);
+  });
+
+  it("refuses a consecutive whose type does not match Mensaje", () => {
+    const input = mrInput();
+    const xml = buildExactMensajeReceptorXml(input).replace(
+      "<Mensaje>1</Mensaje>",
+      "<Mensaje>2</Mensaje>",
+    );
+    expect(() => buildSubmissionRequest(xml, { identificationTypes: typesOf(input) })).toThrow(
+      /Mensaje/,
+    );
   });
 });

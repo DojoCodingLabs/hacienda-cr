@@ -20,6 +20,7 @@ import type { SubmissionIdentityStore } from "../delivery/submission-identity.js
 import type { HttpClient, HttpResponse } from "./http-client.js";
 import { getRejectionDescription } from "./error-codes.js";
 import { assertSubmittableRequest } from "./family-support.js";
+import { recipientMessageKey, submissionStatusKey } from "./recipient-message.js";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -27,7 +28,10 @@ import { assertSubmittableRequest } from "./family-support.js";
 
 /** Parsed status response with decoded response XML. */
 export interface ParsedStatusResponse {
-  /** 50-digit clave. */
+  /**
+   * 50-digit clave, or `{clave}-{consecutivoReceptor}` for a MensajeReceptor
+   * status queried with `consecutivoReceptor`.
+   */
   readonly clave: string;
   /** Current processing status. */
   readonly status: HaciendaStatus;
@@ -39,13 +43,27 @@ export interface ParsedStatusResponse {
   readonly raw: StatusResponse;
 }
 
+/** Options for {@link getStatus} and {@link reconcileByClave}. */
+export interface StatusQueryOptions {
+  /** Abort the authentication wait, request and response read. */
+  readonly signal?: AbortSignal;
+  /**
+   * Query a MensajeReceptor: GET `/recepcion/{clave}-{consecutivoReceptor}`,
+   * where `clave` is the original document's clave. The response must carry
+   * the same composite clave. The original document's own status is never
+   * consulted, so it can never stand in for the message's outcome.
+   */
+  readonly consecutivoReceptor?: string;
+}
+
 /** Options for {@link submitDocument}. */
 export interface SubmitDocumentOptions {
   /** Abort the authentication wait, request and response read. */
   readonly signal?: AbortSignal;
   /**
-   * Opt-in submission-identity guard: binds the clave to the SHA-256 of the
-   * signed bytes before the POST and refuses divergent or repeated sends.
+   * Opt-in submission-identity guard: binds the clave (for a MensajeReceptor,
+   * `{clave}-{consecutivoReceptor}`) to the SHA-256 of the signed bytes before
+   * the POST and refuses divergent or repeated sends.
    */
   readonly identityStore?: SubmissionIdentityStore;
   /**
@@ -71,12 +89,21 @@ export interface SubmitDocumentOptions {
  * second POST of the same digest without `retrySameBytes`, is refused with a
  * {@link SubmissionIdentityError}. Without a store the legacy behavior is kept.
  *
+ * A MensajeReceptor needs `request.consecutivoReceptor`, `clave` set to the
+ * original document's clave, `emisor` = the original issuer and `receptor` =
+ * the message sender; all are checked against the MR XML before any network
+ * access. The identity guard keys an MR by `{clave}-{consecutivoReceptor}`, so
+ * it never collides with the original document.
+ *
  * @param httpClient - The authenticated HTTP client.
  * @param request - The submission request payload.
  * @param options - Cancellation and the optional submission-identity guard.
  * @returns The submission response with status and location.
  * @throws {UnsupportedDocumentFamilyError} Before any network access, for a
- *   REP or MensajeReceptor document (see `docs/support-matrix.md`).
+ *   REP document (see `docs/support-matrix.md`).
+ * @throws {ValidationError} Before any network access, for an MR without a
+ *   consistent `consecutivoReceptor` or POST parties, or a
+ *   `consecutivoReceptor` on any other document.
  * @throws {SubmissionIdentityError} When the identity guard refuses the POST.
  * @throws {ApiError} On HTTP errors:
  *   - 400: Bad request (malformed payload)
@@ -118,7 +145,7 @@ export async function submitDocument(
       // Enrich the error message for known status codes
       if (error.statusCode === 409) {
         throw new ApiError(
-          `Duplicate submission: a document with clave ${request.clave} has already been submitted.`,
+          `Duplicate submission: a document with clave ${submissionStatusKey(request)} has already been submitted.`,
           409,
           error.responseBody,
           error,
@@ -145,10 +172,19 @@ export async function submitDocument(
  * Queries Hacienda for the current status of a document. The response
  * may include a Base64-encoded response XML with acceptance/rejection details.
  *
+ * With `options.consecutivoReceptor`, queries a MensajeReceptor at
+ * `/recepcion/{clave}-{consecutivoReceptor}` (both parts validated first) and
+ * throws an {@link ApiError} unless the response `clave` is that same
+ * composite. Without it, the legacy behavior is unchanged: no identity check.
+ *
  * @param httpClient - The authenticated HTTP client.
- * @param clave - The 50-digit clave numerica of the submitted document.
+ * @param clave - The 50-digit clave numerica of the submitted document (for a
+ *   MensajeReceptor, the original document's clave).
+ * @param options - Cancellation and the MensajeReceptor consecutive.
  * @returns Parsed status response with decoded XML.
- * @throws {ApiError} If the request fails.
+ * @throws {ApiError} If the request fails, or an MR response belongs to
+ *   another key.
+ * @throws {ValidationError} For a malformed MR clave or consecutive.
  *
  * @example
  * ```ts
@@ -156,15 +192,29 @@ export async function submitDocument(
  * if (status.status === "aceptado") {
  *   console.log("Document accepted!");
  * }
+ * const message = await getStatus(httpClient, originalClave, {
+ *   consecutivoReceptor: "00100001050000000001",
+ * });
  * ```
  */
 export async function getStatus(
   httpClient: HttpClient,
   clave: string,
-  options?: { signal?: AbortSignal },
+  options?: StatusQueryOptions,
 ): Promise<ParsedStatusResponse> {
-  const response = await httpClient.get<StatusResponse>(`/recepcion/${clave}`, options);
+  const { consecutivoReceptor, ...requestOptions } = options ?? {};
+  const key =
+    consecutivoReceptor === undefined ? clave : recipientMessageKey(clave, consecutivoReceptor);
+  const response = await httpClient.get<StatusResponse>(
+    `/recepcion/${key}`,
+    options ? requestOptions : undefined,
+  );
   const data = response.data;
+  if (consecutivoReceptor !== undefined && data?.clave !== key)
+    throw new ApiError(
+      "Status response clave does not match the requested recipient message key.",
+      response.status,
+    );
 
   // Decode the Base64 response XML if present
   let responseXml: string | undefined;
@@ -279,7 +329,8 @@ export type ReconcileResult =
   | ReconcileNotFound
   | { readonly kind: "unknown"; readonly error: Error };
 
-const CLAVE_TOKEN = /506\d{6}[A-Za-z0-9]{12}\d{29}/g;
+/** A clave token, optionally followed by a MensajeReceptor consecutive. */
+const CLAVE_TOKEN = /506\d{6}[A-Za-z0-9]{12}\d{29}(?:-\d{20})?/g;
 /** Observed sandbox wording: `El comprobante [...] no ha sido recibido.` */
 const NOT_RECEIVED_CAUSE = /^El comprobante\b[\s\S]{0,200}?\bno ha sido recibido\.?$/i;
 
@@ -288,13 +339,18 @@ const NOT_RECEIVED_CAUSE = /^El comprobante\b[\s\S]{0,200}?\bno ha sido recibido
  *
  * Recognizes exactly two shapes and fails closed on anything else: a 404, or
  * a 400 whose `X-Error-Cause` matches the observed sandbox text
- * "El comprobante [...] no ha sido recibido." and names no other clave.
+ * "El comprobante [...] no ha sido recibido." and names no other key.
+ *
+ * `key` is the queried clave, or `{clave}-{consecutivoReceptor}` for a
+ * MensajeReceptor. For an MR, the cause may name the composite or its
+ * original clave; it may not name another consecutive. For any other
+ * document, a cause naming a composite key is not its answer.
  *
  * @internal Shared by {@link reconcileByClave} and the submit-and-wait poller.
  */
 export function classifyNotYetReceived(
   error: unknown,
-  clave: string,
+  key: string,
 ): Pick<ReconcileNotFound, "httpStatus" | "evidence" | "errorCause"> | undefined {
   if (!(error instanceof ApiError)) return undefined;
   const errorCause = error.errorCause?.trim();
@@ -302,8 +358,9 @@ export function classifyNotYetReceived(
     return { httpStatus: 404, evidence: "http_404", ...(errorCause ? { errorCause } : {}) };
   if (error.statusCode !== 400 || !errorCause || !NOT_RECEIVED_CAUSE.test(errorCause))
     return undefined;
+  const allowed = new Set([key, key.slice(0, 50)]);
   const named = errorCause.match(CLAVE_TOKEN) ?? [];
-  if (named.some((other) => other !== clave)) return undefined;
+  if (named.some((other) => !allowed.has(other))) return undefined;
   return { httpStatus: 400, evidence: "x_error_cause_not_received", errorCause };
 }
 
@@ -317,23 +374,33 @@ export function classifyNotYetReceived(
  * propagated rather than reported as `unknown`. A `not_found` result is
  * inconclusive by contract; see {@link ReconcileNotFound}.
  *
+ * For a MensajeReceptor, pass `options.consecutivoReceptor`: the query goes to
+ * `/recepcion/{clave}-{consecutivoReceptor}` and is `found` only when the
+ * response carries that composite clave. The original document's status is
+ * never consulted, and a `not_found` never authorizes another MR POST.
+ *
  * @param httpClient - The authenticated HTTP client.
- * @param clave - The 50-character clave (taxpayer segment may be alphanumeric).
+ * @param clave - The 50-character clave (taxpayer segment may be alphanumeric);
+ *   for a MensajeReceptor, the original document's clave.
+ * @param options - Cancellation and the MensajeReceptor consecutive.
  * @returns A discriminated {@link ReconcileResult}.
- * @throws {ValidationError} If the clave is malformed.
+ * @throws {ValidationError} If the clave or consecutive is malformed.
  */
 export async function reconcileByClave(
   httpClient: HttpClient,
   clave: string,
-  options?: { signal?: AbortSignal },
+  options?: StatusQueryOptions,
 ): Promise<ReconcileResult> {
   if (typeof clave !== "string" || !ClaveNumericaSchema.safeParse(clave).success) {
     throw new ValidationError("Invalid clave for reconciliation.");
   }
+  const consecutivoReceptor = options?.consecutivoReceptor;
+  const key =
+    consecutivoReceptor === undefined ? clave : recipientMessageKey(clave, consecutivoReceptor);
   options?.signal?.throwIfAborted();
   try {
     const status = await getStatus(httpClient, clave, options);
-    if (status.clave !== clave) {
+    if (status.clave !== key) {
       return {
         kind: "unknown",
         error: new ApiError("Status response clave does not match the requested clave.", 200),
@@ -342,7 +409,7 @@ export async function reconcileByClave(
     return { kind: "found", status };
   } catch (error) {
     if (options?.signal?.aborted) throw error;
-    const notFound = classifyNotYetReceived(error, clave);
+    const notFound = classifyNotYetReceived(error, key);
     if (notFound)
       return {
         kind: "not_found",
