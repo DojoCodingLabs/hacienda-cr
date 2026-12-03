@@ -1,5 +1,14 @@
 # @dojocoding/hacienda-sdk
 
+## 0.16.1
+
+### Patch Changes
+
+- 0b1f603: The FEC note from `getFamilySupport()` now records that the foreign-service (supplier 05) and used-personal-goods (supplier 06) FEC cases were accepted in the Hacienda sandbox, alongside the domestic ordinary case. Submission behavior is unchanged.
+- 253e4cf: `getFamilySupport()` notes now say that the SDK is used in production by its users (maintainer-reported) and that this repository stores no production evidence bundle, instead of "production behavior is not proven". The sandbox evidence and the `productionEvidence` fields are unchanged.
+- Updated dependencies
+  - @dojocoding/hacienda-shared@0.16.1
+
 ## 0.16.0
 
 ### Minor Changes
