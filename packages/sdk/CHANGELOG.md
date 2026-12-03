@@ -1,5 +1,42 @@
 # @dojocoding/hacienda-sdk
 
+## 0.16.0
+
+### Minor Changes
+
+- b579ad8: Add `buildSubmissionRequest(signedXml, options?)`, which derives the POST /recepcion payload from the signed document itself: `clave` and `fecha` from the XML `Clave` and `FechaEmision`, `emisor` from the XML `Emisor/Identificacion`, `receptor` from the XML `Receptor/Identificacion` when present, and `comprobanteXml` as the Base64 of the signed bytes, unchanged.
+
+  - One rule for every submittable family, FEC included: for an FEC the XML Emisor (supplier) is the POST `emisor` and the XML Receptor (buyer) the POST `receptor`. Hacienda's sandbox accepted an FEC with this mapping and with the reverse one on 2026-12-03; production behavior is not proven.
+  - REP and MensajeReceptor are refused with `UnsupportedDocumentFamilyError`.
+  - `options.clave` must equal the XML `Clave`, and the clave document type must match the root element; otherwise a `ValidationError` is thrown.
+  - The POST caps `numeroIdentificacion` at 12 characters (`MAX_POST_IDENTIFICATION_LENGTH`). A longer XML Emisor throws; a longer XML Receptor (type 05/06) is omitted, since the POST `receptor` is optional. Nothing is truncated.
+  - `getFamilySupport()` now reports FEC as `allowed` with sandbox evidence, and its note records that the party mapping is sandbox-verified.
+  - `hacienda submit` builds its request with the helper. A foreign receptor whose identification is longer than 12 characters is now left out of the POST instead of being sent over the documented limit.
+
+- 5b9a15f: MensajeReceptor (MR) transport (roadmap P1-1). MR is no longer refused. It is submittable with the new `SubmissionRequest.consecutivoReceptor` and tracked by the composite key `{clave}-{consecutivoReceptor}`. This follows the wire format an exploratory sandbox run observed on 2026-12-03.
+
+  - The SDK checks MR requests against the MR XML before any persistence or network access. `consecutivoReceptor` must be 20 digits, have a 05/06/07 type matching `Mensaje`, and equal `NumeroConsecutivoReceptor`. `clave` must be the original document's clave. The POST `emisor` must be the original issuer and `receptor` the sender. An MR without the consecutive, or a consecutive on any other document, throws `ValidationError`. REP stays refused.
+  - `buildSubmissionRequest` builds an MR request from the XML: original `Clave`, `FechaEmisionDoc`, `NumeroCedulaEmisor` as `emisor`, `NumeroCedulaReceptor` as `receptor` and `consecutivoReceptor`. The MR XML has no identification types, so the new `options.identificationTypes` is required for an MR and never inferred. The new `options.consecutivoReceptor` optionally binds the expected consecutive. Both options are refused for other families.
+  - `getStatus` and `reconcileByClave` accept `{ consecutivoReceptor }`. They query `GET /recepcion/{clave}-{consecutivoReceptor}` and require that composite in the response. `submitAndWait` polls only the composite. An HTTP 400 POST triggers one status query on it, never a re-POST. The original document's status is never used as the MR outcome. `not_found` stays inconclusive.
+  - The submission-identity guard keys an MR by the composite, so an MR and its original FE never collide. `FileSubmissionIdentityStore` accepts composite keys.
+  - Persistent `submitAndWait` (`DocumentStore`) refuses MR with a `ValidationError`.
+  - New exports: `recipientMessageKey`, `submissionStatusKey`, `isRecipientConsecutive` and the `StatusQueryOptions` type.
+  - `getFamilySupport()` reports MR as `submit: "unverified"` with exploratory sandbox evidence. NC and ND are now `allowed`, with their recorded sandbox acceptances (total NC and ND on 2026-12-02, partial NC on 2026-12-03). FE/TE evidence also cites the 2026-12 runner runs. Production behavior is not proven for any family. The MCP family-support resource description reflects this.
+
+### Patch Changes
+
+- 66666af: Accept the CIIU4 activity-code format `####.#` everywhere an economic activity code is taken.
+
+  The Registro Único Tributario now issues codes such as `6209.0`. In a live sandbox run on 2026-12-02, Hacienda rejected the six-digit form `620900` with -408 (FE emisor) and -411 (FEC receptor) for a taxpayer registered under `6209.0`, and accepted `6209.0`. FE and the decimal documents already accepted both forms. The exact FEC (`codigoActividadEmisor`, `codigoActividadReceptor`), the exact recipient message and the decimal recipient message accepted only six digits, so an FEC for such a buyer could not be built.
+
+  - New `CodigoActividadSchema` (shared): six digits or `####.#`. All five activity fields now use it.
+  - No previously accepted input is rejected.
+
+- d20f28e: `getFamilySupport()` now reports MensajeReceptor as `allowed`. The SDK's own MR transport (`submitAndWait` with `consecutivoReceptor`) was accepted in the Hacienda sandbox on 2026-12-03 for mensaje 1 (acceptance), mensaje 2 (partial acceptance) and mensaje 3 (rejection), with status read at `{clave}-{consecutivoReceptor}`. Production behavior is not proven.
+- Updated dependencies [66666af]
+- Updated dependencies [5b9a15f]
+  - @dojocoding/hacienda-shared@0.16.0
+
 ## 0.15.0
 
 ### Minor Changes
