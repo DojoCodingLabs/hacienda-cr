@@ -73,9 +73,9 @@ const REP_DOCS = `${DOCS_BASE}/rep-monetary-oracle-research.md`;
 const REP_REASON =
   "the exact monetary projection of a real partial payment into the reduced REP line and summary is unresolved; no official worked REP 10 example or written clarification exists.";
 const MR_NOTE =
-  "Submittable with consecutivoReceptor (checked against the XML NumeroConsecutivoReceptor and Mensaje). Status, polling, reconciliation and the submission-identity guard use the composite key {clave}-{consecutivoReceptor}; the original document's status is never used. Persistent delivery (DocumentStore) refuses MR. The wire format was observed in one exploratory sandbox run; the SDK's own MR transport has no recorded live run yet.";
+  "Submittable with consecutivoReceptor (checked against the XML NumeroConsecutivoReceptor and Mensaje). Status, polling, reconciliation and the submission-identity guard use the composite key {clave}-{consecutivoReceptor}; the original document's status is never used. Persistent delivery (DocumentStore) refuses MR. Sandbox-verified through the SDK for mensaje 1, 2 and 3; production behavior is not proven.";
 const SANDBOX_MR =
-  "Exploratory (2026-12-03): one exact MR (mensaje 1) built and signed with the SDK builders and POSTed outside the SDK's gated API returned HTTP 202 and reached aceptado at GET /recepcion/{clave}-{consecutivoReceptor}; see docs/support-matrix.md.";
+  "Accepted (terminal aceptado) in the Hacienda sandbox on 2026-12-03 through the SDK (submitAndWait with consecutivoReceptor, via scripts/validate-sdk-sandbox.mjs) for mensaje 1 (acceptance), mensaje 2 (partial acceptance) and mensaje 3 (rejection), with private evidence bundles; status read at {clave}-{consecutivoReceptor}. An earlier exploratory run outside the SDK matched. See docs/support-matrix.md.";
 const FEC_NOTE =
   "POST party mapping is sandbox-verified: Hacienda's sandbox accepted an FEC with POST emisor = XML Emisor (supplier) and, separately, with POST emisor = XML Receptor (buyer). buildSubmissionRequest sends the XML Emisor as emisor and the XML Receptor as receptor. Only the domestic ordinary case was run; production behavior is not proven.";
 
@@ -209,7 +209,7 @@ const FAMILY_SUPPORT: readonly FamilySupport[] = Object.freeze(
         build: { legacyNumber: true, decimalText: true, exact: ["buildExactMensajeReceptorXml"] },
         xsdConformance: true,
         signingTested: true,
-        submit: "unverified",
+        submit: "allowed",
         sandboxEvidence: SANDBOX_MR,
         productionEvidence: null,
         note: MR_NOTE,

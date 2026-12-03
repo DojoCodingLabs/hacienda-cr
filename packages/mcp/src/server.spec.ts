@@ -1121,7 +1121,7 @@ describe("MCP Server", () => {
   // -------------------------------------------------------------------------
 
   describe("resource: family-support", () => {
-    it("returns the SDK support matrix with REP refused and MR unverified", async () => {
+    it("returns the SDK support matrix with REP refused and MR allowed", async () => {
       const data = (await readJsonResource(client, "hacienda://reference/family-support")) as {
         docsUrl: string;
         families: { family: string; submit: string }[];
@@ -1130,7 +1130,7 @@ describe("MCP Server", () => {
       const submit = Object.fromEntries(data.families.map((row) => [row.family, row.submit]));
       expect(submit).toMatchObject({
         REP: "refused",
-        MR: "unverified",
+        MR: "allowed",
         FEC: "allowed",
         NC: "allowed",
         ND: "allowed",

@@ -311,7 +311,7 @@ import {calculateDecimalDocument,calculateDecimalLineItemTotals,calculateDecimal
 import {getFamilySupport,assertSubmittableDocument,UnsupportedDocumentFamilyError,submitDocument as gatedSubmit,HaciendaErrorCode,recipientMessageKey,submissionStatusKey} from "@dojocoding/hacienda-sdk";
 {
   const submitStatus=Object.fromEntries(getFamilySupport().map(row=>[row.family,row.submit]));
-  assert.equal(submitStatus.REP,"refused");assert.equal(submitStatus.MR,"unverified");assert.equal(submitStatus.FEC,"allowed");assert.equal(submitStatus.NC,"allowed");assert.equal(submitStatus.ND,"allowed");
+  assert.equal(submitStatus.REP,"refused");assert.equal(submitStatus.MR,"allowed");assert.equal(submitStatus.FEC,"allowed");assert.equal(submitStatus.NC,"allowed");assert.equal(submitStatus.ND,"allowed");
   assert.throws(()=>assertSubmittableDocument({xml:"<ReciboElectronicoPago/>"}),(e)=>e instanceof UnsupportedDocumentFamilyError&&e.code===HaciendaErrorCode.UNSUPPORTED_FAMILY&&e.family==="REP");
   let gatedPosts=0;
   await assert.rejects(gatedSubmit({post:async()=>{gatedPosts++;return {status:201,headers:new Headers(),data:{}};}},{clave:"5".repeat(50),fecha:"2026-01-01T00:00:00-06:00",emisor:{tipoIdentificacion:"02",numeroIdentificacion:"3101234567"},comprobanteXml:Buffer.from("<MensajeReceptor/>").toString("base64")}),(e)=>e instanceof ValidationError&&/consecutivoReceptor/.test(e.message));
@@ -514,7 +514,7 @@ for (const file of ["invoice.json","invoice.xml"]) {
   assert.equal(JSON.parse(output).valid,true);
 }
 execFileSync(process.execPath,[cli,"submit","invoice.json","--dry-run","--json"],{timeout:15000});
-{const support=JSON.parse(execFileSync(process.execPath,[cli,"support","--json"],{encoding:"utf8",timeout:15000}));assert.equal(support.families.find(row=>row.family==="REP").submit,"refused");assert.equal(support.families.find(row=>row.family==="MR").submit,"unverified");}
+{const support=JSON.parse(execFileSync(process.execPath,[cli,"support","--json"],{encoding:"utf8",timeout:15000}));assert.equal(support.families.find(row=>row.family==="REP").submit,"refused");assert.equal(support.families.find(row=>row.family==="MR").submit,"allowed");}
 const invalidHistory=spawnSync(process.execPath,[cli,"list","--fechaDesde","2026-01-01","--json"],{encoding:"utf8",timeout:15000});
 assert.equal(invalidHistory.status,1);assert.match(JSON.parse(invalidHistory.stdout).error,/Unsupported history option/);
 const transport=new StdioClientTransport({command:process.execPath,args:["./node_modules/@dojocoding/hacienda-mcp/dist/cli.js"],stderr:"pipe"});
