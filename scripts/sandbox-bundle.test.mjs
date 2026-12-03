@@ -229,3 +229,35 @@ test("identity facts follow each family's clave owner and document type", async 
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test("FEC variants bind the clave to the buyer; a replacement FE binds its new identity", () => {
+  const fec = fecDocument();
+  for (const family of ["FECX", "FECU"]) {
+    assert.equal(identityMatches(identityFacts({ family, input: fec.input, legacy: false })), true);
+    const issuerOwned = fecDocument(ISSUER);
+    assert.equal(
+      identityMatches(identityFacts({ family, input: issuerOwned.input, legacy: false })),
+      false,
+    );
+  }
+  const fresh = feDocument().input;
+  const rejected = clave(ISSUER, "01", 7).clave;
+  const replacement = (input) => ({
+    family: "FER",
+    input: { replacement: input, rejected: { clave: rejected } },
+    legacy: false,
+  });
+  assert.equal(identityMatches(identityFacts(replacement(fresh))), true);
+  // Owned by another taxpayer, or carrying the wrong document type: refused.
+  assert.equal(
+    identityMatches(identityFacts(replacement({ ...fresh, emisor: party(BUYER) }))),
+    false,
+  );
+  const nc = clave(ISSUER, "03");
+  assert.equal(
+    identityMatches(
+      identityFacts(replacement({ ...fresh, clave: nc.clave, numeroConsecutivo: nc.consecutive })),
+    ),
+    false,
+  );
+});

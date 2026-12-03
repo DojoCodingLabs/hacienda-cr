@@ -21,6 +21,9 @@ import {
   buildExactNotaCreditoPartialXml,
   buildExactNotaDebitoXml,
   buildExactFacturaCompraXml,
+  buildExactFacturaCompraForeignServiceIva13Xml,
+  buildExactFacturaCompraUsedPersonalGoodsNonSubjectXml,
+  buildExactFacturaReplacementXml,
   buildExactMensajeReceptorXml,
 } from "../packages/sdk/dist/index.js";
 import {
@@ -30,6 +33,9 @@ import {
   ExactNcPartialInputSchema,
   ExactNdInputSchema,
   ExactFecInputSchema,
+  ExactFecForeignServiceIva13InputSchema,
+  ExactFecUsedPersonalGoodsNonSubjectInputSchema,
+  ExactFeReplacementInputSchema,
   ExactRecipientMessageInputSchema,
 } from "../shared/dist/index.js";
 import {
@@ -201,6 +207,24 @@ const FAMILY_SPECS = {
   NCP: { schema: ExactNcPartialInputSchema, builder: buildExactNotaCreditoPartialXml },
   ND: { schema: ExactNdInputSchema, builder: buildExactNotaDebitoXml },
   FEC: { schema: ExactFecInputSchema, builder: buildExactFacturaCompraXml },
+  // Foreign-service FEC (supplier 05, reference 16) and used personal goods
+  // FEC (supplier 06, condition 13): same buyer-owned 08 identity as FEC.
+  FECX: {
+    schema: ExactFecForeignServiceIva13InputSchema,
+    builder: buildExactFacturaCompraForeignServiceIva13Xml,
+  },
+  FECU: {
+    schema: ExactFecUsedPersonalGoodsNonSubjectInputSchema,
+    builder: buildExactFacturaCompraUsedPersonalGoodsNonSubjectXml,
+  },
+  // Replacement FE for a rejected FE (reference 10/16): a new FE identity in
+  // `replacement`, bound to the rejected clave.
+  FER: {
+    schema: ExactFeReplacementInputSchema,
+    builder: buildExactFacturaReplacementXml,
+    clave: (input) => input.replacement.clave,
+    fecha: (input) => input.replacement.fechaEmision,
+  },
   // MensajeReceptor: POSTed under the ORIGINAL clave with consecutivoReceptor
   // (sandbox contract observed 2026-12-03; docs/support-matrix.md). The MR XML
   // carries only the party numbers, so the identification types come from the
