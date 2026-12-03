@@ -9,6 +9,11 @@
  * POST of the SAME bytes is refused too, unless the caller opts in explicitly
  * with `retrySameBytes` after reconciling by clave.
  *
+ * A MensajeReceptor is posted under the original document's clave, so it is
+ * keyed by `{clave}-{consecutivoReceptor}` instead: the "clave" a store
+ * receives and records is then that 71-character composite. Custom stores
+ * must accept both forms.
+ *
  * The sandbox runner's `PREVIOUS_SUBMISSION_REQUIRES_STATUS` marker files are
  * the stricter script-level equivalent (scripts/validate-sdk-sandbox.mjs): they
  * block every second POST from a run directory.
@@ -23,6 +28,7 @@ import { z } from "zod";
 
 import { ClaveNumericaSchema } from "@dojocoding/hacienda-shared";
 
+import { submissionStatusKey } from "../api/recipient-message.js";
 import { withFileLock, writeDurableJson } from "../config/durable-file.js";
 import { ValidationError } from "../errors.js";
 
@@ -32,7 +38,10 @@ import { ValidationError } from "../errors.js";
 
 /** Durable record binding a clave to the digest of its signed bytes. */
 export interface SubmissionIdentityRecord {
-  /** 50-character clave. */
+  /**
+   * 50-character clave, or `{clave}-{consecutivoReceptor}` (71 characters)
+   * for a MensajeReceptor.
+   */
   readonly clave: string;
   /** Lowercase hex SHA-256 of the decoded signed XML bytes. */
   readonly sha256: string;
@@ -184,12 +193,18 @@ export function signedXmlSha256(comprobanteXmlBase64: string): string {
  */
 export async function guardSubmissionIdentity(
   store: SubmissionIdentityStore,
-  request: { readonly clave: string; readonly comprobanteXml: string },
+  request: {
+    readonly clave: string;
+    readonly comprobanteXml: string;
+    readonly consecutivoReceptor?: string;
+  },
   options?: GuardSubmissionIdentityOptions,
 ): Promise<SubmissionIdentityRecord> {
-  const { clave } = request;
-  if (typeof clave !== "string" || !ClaveNumericaSchema.safeParse(clave).success)
+  if (typeof request.clave !== "string" || !ClaveNumericaSchema.safeParse(request.clave).success)
     throw new ValidationError("Invalid clave for submission identity.");
+  // A MensajeReceptor shares the original document's clave: key it by the
+  // composite so the message and the original never collide.
+  const clave = submissionStatusKey(request);
   const sha256 = signedXmlSha256(request.comprobanteXml);
   const mode: SubmissionIdentityMode = options?.retrySameBytes ? "retry" : "first";
   const claim = await store.claim(clave, sha256, mode, (options?.now ?? (() => new Date()))());
@@ -220,7 +235,8 @@ export async function guardSubmissionIdentity(
 // File-backed default
 // ---------------------------------------------------------------------------
 
-const CLAVE_FILE_NAME = /^506\d{6}[A-Za-z0-9]{12}\d{29}$/;
+/** A clave, or a MensajeReceptor composite `{clave}-{consecutivoReceptor}`. */
+const CLAVE_FILE_NAME = /^506\d{6}[A-Za-z0-9]{12}\d{29}(?:-\d{20})?$/;
 
 const SubmissionIdentityRecordSchema = z
   .object({

@@ -1,5 +1,48 @@
 # Migration guide
 
+## Next: MensajeReceptor submission (consecutivoReceptor)
+
+MR documents are no longer refused with `UnsupportedDocumentFamilyError`; REP
+still is. Nothing changes for other families.
+
+```ts
+// The MR XML carries party numbers but not their types: pass them explicitly.
+const request = buildSubmissionRequest(signedMrXml, {
+  identificationTypes: {
+    emisor: originalFe.emisor.identificacion.tipo, // original issuer
+    receptor: originalFe.receptor.identificacion.tipo, // the MR sender
+  },
+});
+// request = { clave: <original clave>, fecha: FechaEmisionDoc, emisor, receptor,
+//             consecutivoReceptor, comprobanteXml }
+await submitAndWait(http, request);
+await reconcileByClave(http, request.clave, {
+  consecutivoReceptor: request.consecutivoReceptor,
+});
+```
+
+- `buildSubmissionRequest` no longer refuses an MR. It requires
+  `options.identificationTypes` for one and refuses it (and
+  `options.consecutivoReceptor`) for every other family.
+
+- `SubmissionRequest.consecutivoReceptor` (shared) is new. It must match the MR
+  XML; an MR without it, or a `consecutivoReceptor` on any other document,
+  throws `ValidationError` (previously `UnsupportedDocumentFamilyError` with
+  `family: "MR"`). Code that caught that error for MR should catch
+  `ValidationError`, or send the consecutive.
+- `getFamilySupport()` reports MR as `submit: "unverified"` with exploratory
+  sandbox evidence, and NC and ND as `submit: "allowed"` with their recorded
+  sandbox acceptances (2026-12-02/03). No family has production evidence.
+- MR status is keyed by `{clave}-{consecutivoReceptor}`: `getStatus` and
+  `reconcileByClave` take `{ consecutivoReceptor }`; `SubmitAndWaitResult.clave`
+  and `ParsedStatusResponse.clave` are the composite for an MR.
+- `SubmissionIdentityStore` receives the composite as its `clave` for an MR.
+  `FileSubmissionIdentityStore` accepts it; a custom store that validates a
+  50-character clave must accept `{clave}-{20 digits}` too.
+- Persistent `submitAndWait` (`persist`/`store`/`resumePending`) refuses an MR.
+- `classifyNotYetReceived` (internal) no longer treats a sandbox cause naming
+  a composite key as the answer for a plain clave query.
+
 ## Next: IVA 08 (bienes usados) is factor × subtotal
 
 This fix changes the output for documents that use IVA tax code 08 and

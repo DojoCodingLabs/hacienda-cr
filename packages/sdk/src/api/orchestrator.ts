@@ -23,6 +23,7 @@ import type { SubmissionIdentityStore } from "../delivery/submission-identity.js
 import type { HttpClient } from "./http-client.js";
 import type { ParsedStatusResponse } from "./submission.js";
 import { assertSubmittableRequest } from "./family-support.js";
+import { submissionStatusKey } from "./recipient-message.js";
 import {
   submitDocument,
   getStatus,
@@ -75,7 +76,10 @@ export interface SubmitAndWaitResult {
   readonly accepted: boolean;
   /** Final processing status. */
   readonly status: HaciendaStatus;
-  /** 50-digit clave numerica. */
+  /**
+   * 50-digit clave numerica, as returned by the status response. For a
+   * MensajeReceptor it is the composite `{clave}-{consecutivoReceptor}`.
+   */
   readonly clave: string;
   /** Hacienda response date (ISO 8601). */
   readonly date?: string;
@@ -150,6 +154,14 @@ async function submitAndWaitLegacy(
     throw new RangeError("Invalid submission timeout or polling interval.");
   }
   let pollAttempts = 0;
+  // A MensajeReceptor is tracked by `{clave}-{consecutivoReceptor}`; every
+  // status query below goes to that key and requires it back (getStatus checks).
+  // The original document's status is never consulted for an MR.
+  const statusKey = submissionStatusKey(request);
+  const mr =
+    request.consecutivoReceptor !== undefined
+      ? { consecutivoReceptor: request.consecutivoReceptor }
+      : {};
   const timeout = new AbortController();
   const signal = options?.signal
     ? AbortSignal.any([options.signal, timeout.signal])
@@ -160,7 +172,7 @@ async function submitAndWaitLegacy(
       new ApiError(
         `Submission/polling timed out after ${String(timeoutMs)}ms (${String(pollAttempts)} attempts).`,
         undefined,
-        { clave: request.clave, pollAttempts },
+        { clave: statusKey, pollAttempts },
       ),
     );
   const checkDeadline = () => {
@@ -184,12 +196,16 @@ async function submitAndWaitLegacy(
     } catch (error) {
       // Without a store, a resend of a clave Hacienda already accepted can come
       // back as 400 instead of 409. Query by clave before reporting failure (#127).
+      // For an MR this queries the composite key only, never the original clave.
       // A guard refusal (SubmissionIdentityError) is a ValidationError, never an ApiError.
       if (!(error instanceof ApiError) || error.statusCode !== 400) throw error;
       checkDeadline();
       let existing: ParsedStatusResponse;
       try {
-        existing = await withSignal(() => getStatus(httpClient, request.clave, { signal }), signal);
+        existing = await withSignal(
+          () => getStatus(httpClient, request.clave, { signal, ...mr }),
+          signal,
+        );
       } catch {
         signal.throwIfAborted();
         throw error;
@@ -223,14 +239,14 @@ async function submitAndWaitLegacy(
       let statusResponse: ParsedStatusResponse;
       try {
         statusResponse = await withSignal(
-          () => getStatus(httpClient, request.clave, { signal }),
+          () => getStatus(httpClient, request.clave, { signal, ...mr }),
           signal,
         );
         checkDeadline();
       } catch (error) {
         // A 404, or the sandbox's 400 "no ha sido recibido", may mean the
         // document is not indexed yet: keep polling until the deadline.
-        if (classifyNotYetReceived(error, request.clave)) {
+        if (classifyNotYetReceived(error, statusKey)) {
           continue;
         }
         throw error;
@@ -271,16 +287,29 @@ async function submitAndWaitLegacy(
 /** Persist before POST; after an uncertain outcome only resume status queries.
  * Store CAS failures are surfaced rather than hidden. Acceptance is the observed
  * API status, not authentication of response XML; use the response verifier for that.
+ *
+ * A MensajeReceptor (`request.consecutivoReceptor`) is polled at
+ * `/recepcion/{clave}-{consecutivoReceptor}` and accepted only from a response
+ * carrying that composite clave; the original document's status is never read.
+ * It is never re-POSTed automatically. Persistent delivery
+ * (`persist`/`store`/`resumePending`) refuses an MR with a `ValidationError`.
  */
 export async function submitAndWait(
   httpClient: HttpClient,
   request: SubmissionRequest,
   options?: SubmitAndWaitOptions,
 ): Promise<SubmitAndWaitResult> {
-  // REP and MensajeReceptor are refused before persistence or any POST.
+  // REP, and an MR without a consistent consecutivoReceptor, are refused
+  // before persistence or any POST.
   assertSubmittableRequest(request);
   if (!options?.persist && !options?.store && !options?.resumePending)
     return submitAndWaitLegacy(httpClient, request, options);
+  // StoredDocument is keyed and validated by the 50-character clave, which an
+  // MR shares with its original document; refuse rather than collide.
+  if (request.consecutivoReceptor !== undefined)
+    throw new ValidationError(
+      "Persistent delivery (DocumentStore) does not support MensajeReceptor: an MR shares the original document's clave. Use submitAndWait without persist/store/resumePending (optionally with an identityStore), and reconcile with reconcileByClave(clave, { consecutivoReceptor }).",
+    );
   const timeoutMs = options?.timeoutMs ?? DEFAULTS.timeoutMs;
   const pollIntervalMs = options?.pollIntervalMs ?? DEFAULTS.pollIntervalMs;
   if (

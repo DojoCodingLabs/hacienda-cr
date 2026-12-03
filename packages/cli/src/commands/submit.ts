@@ -251,8 +251,9 @@ export const submitCommand = defineCommand({
       if (!xmlValidation.valid)
         throw new Error(`XML schema validation failed: ${xmlValidation.issues.join("; ")}`);
 
-      // REP and MensajeReceptor have no verified submission contract: refuse
-      // them before signing (docs/support-matrix.md). Dry runs still build XML.
+      // REP has no verified submission contract, and this command never sends
+      // the consecutivoReceptor a MensajeReceptor needs: refuse
+      // both before signing (docs/support-matrix.md). Dry runs still build XML.
       if (!args["dry-run"]) assertSubmittableDocument({ clave: document.clave, xml });
 
       if (args["dry-run"]) {

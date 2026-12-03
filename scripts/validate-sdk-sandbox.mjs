@@ -21,6 +21,7 @@ import {
   buildExactNotaCreditoPartialXml,
   buildExactNotaDebitoXml,
   buildExactFacturaCompraXml,
+  buildExactMensajeReceptorXml,
 } from "../packages/sdk/dist/index.js";
 import {
   ExactFeInputSchema,
@@ -29,6 +30,7 @@ import {
   ExactNcPartialInputSchema,
   ExactNdInputSchema,
   ExactFecInputSchema,
+  ExactRecipientMessageInputSchema,
 } from "../shared/dist/index.js";
 import {
   classifySubmissionResult,
@@ -41,8 +43,10 @@ import {
   digest,
   familyIdentity,
   identityFacts,
+  isSandboxReceiptPath,
   readRunInput,
   save,
+  statusKey,
   verifyBundle,
   writeRunManifest,
 } from "./sandbox-bundle.mjs";
@@ -96,7 +100,7 @@ const sdkFetch = async (input, init) => {
   const token = url.href === environment.idpTokenUrl;
   const receipt =
     url.origin === "https://api-sandbox.comprobanteselectronicos.go.cr" &&
-    /^\/recepcion\/v1\/recepcion(?:\/\d{50})?$/.test(url.pathname) &&
+    isSandboxReceiptPath(url.pathname) &&
     !url.search &&
     !url.hash;
   if ((!token && !receipt) || url.username || url.password) throw new Error("BLOCKED_ENDPOINT");
@@ -197,6 +201,21 @@ const FAMILY_SPECS = {
   NCP: { schema: ExactNcPartialInputSchema, builder: buildExactNotaCreditoPartialXml },
   ND: { schema: ExactNdInputSchema, builder: buildExactNotaDebitoXml },
   FEC: { schema: ExactFecInputSchema, builder: buildExactFacturaCompraXml },
+  // MensajeReceptor: POSTed under the ORIGINAL clave with consecutivoReceptor
+  // (sandbox contract observed 2026-12-03; docs/support-matrix.md). The MR XML
+  // carries only the party numbers, so the identification types come from the
+  // original FE input and are handed to buildSubmissionRequest explicitly.
+  MR: {
+    schema: ExactRecipientMessageInputSchema,
+    builder: buildExactMensajeReceptorXml,
+    clave: (input) => input.original.clave,
+    fecha: (input) => input.fechaEmisionDoc,
+    consecutivoReceptor: (input) => input.numeroConsecutivoReceptor,
+    identificationTypes: (input) => ({
+      emisor: input.original.emisor.identificacion.tipo,
+      receptor: input.original.receptor.identificacion.tipo,
+    }),
+  },
 };
 
 async function documentRun() {
@@ -228,7 +247,16 @@ async function documentRun() {
   assertIdentity(identityFacts({ ...run, input: validated }));
   const xml = spec.builder(validated);
   if (!(await validateDocumentXml(xml)).valid) throw new Error("INVALID_UNSIGNED_XSD");
-  const invoice = { clave: validated.clave, fechaEmision: validated.fechaEmision };
+  const invoice = {
+    clave: spec.clave ? spec.clave(validated) : validated.clave,
+    fechaEmision: spec.fecha ? spec.fecha(validated) : validated.fechaEmision,
+    ...(spec.consecutivoReceptor
+      ? {
+          consecutivoReceptor: spec.consecutivoReceptor(validated),
+          identificationTypes: spec.identificationTypes(validated),
+        }
+      : {}),
+  };
   return { directory, family: run.family, invoice, xml, invoiceHash };
 }
 
@@ -314,8 +342,15 @@ async function main() {
     return;
   }
   const { directory, family, invoice, xml, invoiceHash } = await documentRun();
-  const identityHash = digest(invoice.clave);
-  runState = { directory, clave: invoice.clave, identityHash, family };
+  // An MR is identified by `{clave}-{consecutivoReceptor}`, never by the
+  // original clave alone, so its evidence never collides with the original's.
+  const key = statusKey(invoice);
+  const identityHash = digest(key);
+  const mr =
+    invoice.consecutivoReceptor !== undefined
+      ? { consecutivoReceptor: invoice.consecutivoReceptor }
+      : {};
+  runState = { directory, clave: invoice.clave, identityHash, family, ...mr };
   if (command === "sign") {
     const signed = await signXml(
       xml,
@@ -341,8 +376,16 @@ async function main() {
   }
   if (command === "status") {
     const client = await authenticatedClient();
-    const result = await getStatus(client, invoice.clave);
-    if (result.clave !== invoice.clave) throw new Error("RESPONSE_IDENTITY_MISMATCH");
+    // For an MR this queries /recepcion/{clave}-{consecutivoReceptor}.
+    let result;
+    try {
+      result = await getStatus(client, invoice.clave, mr);
+    } catch (error) {
+      if (error?.name === "ApiError" && error?.statusCode === 200)
+        throw new Error("RESPONSE_IDENTITY_MISMATCH");
+      throw error;
+    }
+    if (result.clave !== key) throw new Error("RESPONSE_IDENTITY_MISMATCH");
     await save(directory, `validation-status-${Date.now()}.json`, result);
     report({ environment: "sandbox", status: result.status, identityHash, submitted: false });
     return;
@@ -378,7 +421,17 @@ async function main() {
     throw new Error("INVALID_SIGNED_XSD");
   // The SDK derives the POST payload from the signed bytes and refuses a clave
   // that differs from the one bound to this run, before authentication.
-  const request = buildSubmissionRequest(signed, { clave: invoice.clave });
+  // For an MR the helper also binds the receiver consecutive to this run and
+  // adds consecutivoReceptor; the clave is the original FE's.
+  const request = buildSubmissionRequest(signed, {
+    clave: invoice.clave,
+    ...(invoice.consecutivoReceptor !== undefined
+      ? {
+          consecutivoReceptor: invoice.consecutivoReceptor,
+          identificationTypes: invoice.identificationTypes,
+        }
+      : {}),
+  });
   const client = await authenticatedClient();
   // Exclusive request/attempt files intentionally block every second POST, even after a crash.
   await save(directory, "validation-request.json", request);
@@ -405,7 +458,7 @@ async function main() {
     identityHash,
     ...(manifest.missing.length ? { missing: manifest.missing } : {}),
   });
-  if (result.clave !== invoice.clave) throw new Error("RESPONSE_IDENTITY_MISMATCH");
+  if (result.clave !== key) throw new Error("RESPONSE_IDENTITY_MISMATCH");
   if (!result.accepted) process.exitCode = 1;
 }
 

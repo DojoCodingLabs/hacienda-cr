@@ -178,9 +178,12 @@ Herramientas: `draft_invoice`, `create_invoice`, `lookup_taxpayer`, `check_statu
 | Mensaje Receptor (aceptación o rechazo) | `buildMensajeReceptorXml()`    |
 
 Tener un builder no implica poder enviar el comprobante. El SDK, la CLI y el MCP
-rechazan el envío de REP y Mensaje Receptor con `UnsupportedDocumentFamilyError`;
-la FEC se envía, pero su mapeo de partes en el POST sigue sin verificar. Solo FE y
-TE tienen aceptación real en sandbox, y ninguna familia la tiene en producción.
+rechazan el envío de REP con `UnsupportedDocumentFamilyError`. El SDK envía el
+Mensaje Receptor sólo con `consecutivoReceptor` y consulta su estado por la clave
+compuesta `{clave}-{consecutivoReceptor}`; la CLI no lo envía.
+FE, TE, NC, ND y FEC tienen aceptación real en sandbox enviada por el SDK; el
+Mensaje Receptor sólo una corrida exploratoria fuera de la API del SDK. Ninguna
+familia tiene aceptación en producción.
 Consultá la [matriz de soporte](docs/support-matrix.md) (también `hacienda support`
 y `getFamilySupport()`).
 

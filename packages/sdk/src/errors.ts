@@ -163,12 +163,12 @@ export class SigningError extends HaciendaError {
  * - `REP` (Recibo Electrónico de Pago): the exact monetary projection of a real
  *   partial payment into the reduced REP line and summary is unresolved
  *   (`docs/rep-monetary-oracle-research.md`).
- * - `MR` (MensajeReceptor): POST /recepcion requires `consecutivoReceptor`,
- *   which `SubmissionRequest` does not carry, and there is no receiver-specific
- *   outcome oracle (`docs/mr-transport-correlation-research.md`).
  *
- * The XML builders for these families stay available for source/XSD work; only
- * submission is refused.
+ * MensajeReceptor is no longer refused: it is submittable with
+ * `consecutivoReceptor` (an MR without one throws `ValidationError`).
+ *
+ * The XML builders for a refused family stay available for source/XSD work;
+ * only submission is refused.
  */
 export class UnsupportedDocumentFamilyError extends HaciendaError {
   /** Short family label, e.g. `"REP"` or `"MR"`. */

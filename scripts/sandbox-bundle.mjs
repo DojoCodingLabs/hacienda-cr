@@ -27,6 +27,14 @@ export const save = (directory, name, value) =>
  */
 const issuerId = (input) => input?.emisor?.identificacion?.numero;
 const originalIssuerId = (input) => input?.original?.emisor?.identificacion?.numero;
+/**
+ * A MensajeReceptor (MR) is posted under the ORIGINAL FE's clave, so its clave
+ * is bound like that FE's (original issuer, original consecutive, type 01).
+ * The message itself belongs to the original receptor (`sender`) and is
+ * identified by its receiver consecutive (05/06/07 matching `mensaje`); its
+ * status key is `{clave}-{consecutivoReceptor}`.
+ */
+const RECIPIENT_TYPES = { 1: "05", 2: "06", 3: "07" };
 export const FAMILY_IDENTITY = {
   FE: { type: "01", owner: issuerId },
   TE: { type: "04", owner: issuerId },
@@ -34,6 +42,13 @@ export const FAMILY_IDENTITY = {
   NCP: { type: "03", owner: originalIssuerId },
   ND: { type: "02", owner: originalIssuerId },
   FEC: { type: "08", owner: (input) => input?.receptor?.identificacion?.numero },
+  MR: {
+    type: "01",
+    owner: originalIssuerId,
+    recipient: true,
+    clave: (input) => input?.original?.clave,
+    numeroConsecutivo: (input) => input?.original?.numeroConsecutivo,
+  },
 };
 export const familyIdentity = (family) =>
   Object.hasOwn(FAMILY_IDENTITY, family) ? FAMILY_IDENTITY[family] : undefined;
@@ -83,16 +98,40 @@ export function identityFacts({ family, input, legacy }) {
   }
   const identity = familyIdentity(family);
   return {
-    clave: input?.clave,
-    numeroConsecutivo: input?.numeroConsecutivo,
+    clave: identity?.clave ? identity.clave(input) : input?.clave,
+    numeroConsecutivo: identity?.numeroConsecutivo
+      ? identity.numeroConsecutivo(input)
+      : input?.numeroConsecutivo,
     owner: identity?.owner(input),
     type: identity?.type,
     unknownFamily: !identity,
+    ...(identity?.recipient
+      ? {
+          recipient: true,
+          consecutivoReceptor: input?.numeroConsecutivoReceptor,
+          mensaje: input?.mensaje,
+          sender: input?.original?.receptor?.identificacion?.numero,
+        }
+      : {}),
   };
 }
 
-/** True when the clave carries the owner, the consecutive and the document type. */
-export function identityMatches({ clave, numeroConsecutivo, owner, type, unknownFamily }) {
+/**
+ * True when the clave carries the owner, the consecutive and the document
+ * type. For an MR, the receiver consecutive must also be 20 digits whose type
+ * (characters 9–10) matches `mensaje`, and the sender must be present.
+ */
+export function identityMatches({
+  clave,
+  numeroConsecutivo,
+  owner,
+  type,
+  unknownFamily,
+  recipient,
+  consecutivoReceptor,
+  mensaje,
+  sender,
+}) {
   return (
     !unknownFamily &&
     typeof clave === "string" &&
@@ -100,9 +139,29 @@ export function identityMatches({ clave, numeroConsecutivo, owner, type, unknown
     typeof owner === "string" &&
     clave.slice(9, 21) === owner.padStart(12, "0") &&
     clave.slice(21, 41) === numeroConsecutivo &&
-    (type === undefined || numeroConsecutivo.slice(8, 10) === type)
+    (type === undefined || numeroConsecutivo.slice(8, 10) === type) &&
+    (!recipient ||
+      (typeof consecutivoReceptor === "string" &&
+        /^\d{20}$/.test(consecutivoReceptor) &&
+        Object.hasOwn(RECIPIENT_TYPES, String(mensaje)) &&
+        consecutivoReceptor.slice(8, 10) === RECIPIENT_TYPES[mensaje] &&
+        typeof sender === "string" &&
+        sender !== ""))
   );
 }
+
+/**
+ * Receipt paths the runner may reach on the sandbox API origin: POST
+ * `/recepcion`, GET `/recepcion/{50-digit clave}` and, for an MR only, GET
+ * `/recepcion/{50-digit clave}-{20-digit consecutivoReceptor}`.
+ */
+export const isSandboxReceiptPath = (pathname) =>
+  typeof pathname === "string" &&
+  /^\/recepcion\/v1\/recepcion(?:\/\d{50}(?:-\d{20})?)?$/.test(pathname);
+
+/** Status key: the clave, or `{clave}-{consecutivoReceptor}` for an MR. */
+export const statusKey = ({ clave, consecutivoReceptor }) =>
+  consecutivoReceptor === undefined ? clave : `${clave}-${consecutivoReceptor}`;
 
 /** Binds the clave to its taxpayer, consecutive and document type (fail closed). */
 export function assertIdentity(facts) {
@@ -156,6 +215,7 @@ export async function writeRunManifest({
   outcomeClass,
   observation = {},
   missingReason,
+  consecutivoReceptor,
 }) {
   const links = {};
   const missing = [];
@@ -176,8 +236,11 @@ export async function writeRunManifest({
     environment: "sandbox",
     family,
     clave,
+    // An MR keeps the original clave; its own identity is the receiver consecutive.
+    ...(consecutivoReceptor !== undefined ? { consecutivoReceptor } : {}),
     identityHash,
-    documentType: clave.slice(29, 31),
+    documentType:
+      consecutivoReceptor !== undefined ? consecutivoReceptor.slice(8, 10) : clave.slice(29, 31),
     links,
     missing,
     outcome: { class: outcomeClass, ...observation },
@@ -281,8 +344,10 @@ export async function verifyBundle(directory) {
         manifest.clave === facts.clave &&
         facts.clave.slice(0, 3) === "506" &&
         identityMatches(facts) &&
-        manifest.identityHash === digest(facts.clave) &&
-        manifest.documentType === facts.clave.slice(29, 31) &&
+        manifest.consecutivoReceptor === facts.consecutivoReceptor &&
+        manifest.identityHash === digest(statusKey(facts)) &&
+        manifest.documentType ===
+          (facts.recipient ? facts.consecutivoReceptor.slice(8, 10) : facts.clave.slice(29, 31)) &&
         (manifest.family === undefined || manifest.family === run.family);
       record("identity", ok, "clave segments, family or identityHash mismatch");
     }

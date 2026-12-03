@@ -145,29 +145,41 @@ documents. `"legacy-tofixed"` may stop being the default only in 1.0. See
 
 ### API Client
 
-| Export                        | Type     | Description                                                  |
-| ----------------------------- | -------- | ------------------------------------------------------------ |
-| `HttpClient`                  | Class    | Typed HTTP client with auth header injection                 |
-| `bootstrapClient()`           | Function | Creates an authenticated HTTP client from a saved profile    |
-| `RateLimiter`                 | Class    | Request rate limiter                                         |
-| `submitDocument()`            | Function | Submits a document (POST /recepcion)                         |
-| `buildSubmissionRequest()`    | Function | POST payload (clave, fecha, parties, Base64) from signed XML |
-| `getStatus()`                 | Function | Gets document status (GET /recepcion/{clave})                |
-| `submitAndWait()`             | Function | Submits and polls until terminal status                      |
-| `withRetry()`                 | Function | Wraps an async operation with retry logic                    |
-| `listComprobantes()`          | Function | Lists one observed metadata page with combined party filters |
-| `getComprobante()`            | Function | Gets observed metadata/references by clave (not XML/status)  |
-| `lookupTaxpayer()`            | Function | Looks up taxpayer by cedula (public API)                     |
-| `isTerminalStatus()`          | Function | Checks if a status is final                                  |
-| `extractRejectionReason()`    | Function | Extracts rejection reason from response XML                  |
-| `getFamilySupport()`          | Function | Read-only per-family build/sign/submit/evidence matrix       |
-| `assertSubmittableDocument()` | Function | Throws for REP/MR before signing; submit paths also call it  |
-| `detectDocumentFamily()`      | Function | Family from an XML root element                              |
+| Export                        | Type     | Description                                                    |
+| ----------------------------- | -------- | -------------------------------------------------------------- |
+| `HttpClient`                  | Class    | Typed HTTP client with auth header injection                   |
+| `bootstrapClient()`           | Function | Creates an authenticated HTTP client from a saved profile      |
+| `RateLimiter`                 | Class    | Request rate limiter                                           |
+| `submitDocument()`            | Function | Submits a document (POST /recepcion)                           |
+| `buildSubmissionRequest()`    | Function | POST payload from signed XML (MR: needs `identificationTypes`) |
+| `getStatus()`                 | Function | Gets document status (GET /recepcion/{clave})                  |
+| `submitAndWait()`             | Function | Submits and polls until terminal status                        |
+| `withRetry()`                 | Function | Wraps an async operation with retry logic                      |
+| `listComprobantes()`          | Function | Lists one observed metadata page with combined party filters   |
+| `getComprobante()`            | Function | Gets observed metadata/references by clave (not XML/status)    |
+| `lookupTaxpayer()`            | Function | Looks up taxpayer by cedula (public API)                       |
+| `isTerminalStatus()`          | Function | Checks if a status is final                                    |
+| `extractRejectionReason()`    | Function | Extracts rejection reason from response XML                    |
+| `getFamilySupport()`          | Function | Read-only per-family build/sign/submit/evidence matrix         |
+| `assertSubmittableDocument()` | Function | Throws for REP, or an inconsistent MR, before signing          |
+| `detectDocumentFamily()`      | Function | Family from an XML root element                                |
+| `recipientMessageKey()`       | Function | MR status key `{clave}-{consecutivoReceptor}` (validated)      |
+| `submissionStatusKey()`       | Function | Key a request is tracked by: clave, or the MR composite        |
 
-`submitDocument()` and `submitAndWait()` refuse REP and MensajeReceptor
-documents with `UnsupportedDocumentFamilyError` before persistence or any
-network access. Their builders remain available but are not submittable. See
-the [support matrix](https://github.com/DojoCodingLabs/hacienda-cr/blob/main/docs/support-matrix.md).
+`submitDocument()` and `submitAndWait()` refuse REP documents with
+`UnsupportedDocumentFamilyError` before persistence or any network access; the
+REP builders remain available but are not submittable.
+
+A MensajeReceptor is submittable with `consecutivoReceptor`. The request uses
+the original document's `clave`, `emisor` = original issuer and `receptor` =
+the message sender; all of these, and the consecutive's 05/06/07 type versus
+`Mensaje`, are checked against the MR XML before any network access. Status,
+polling, `reconcileByClave(clave, { consecutivoReceptor })` and the
+submission-identity guard use `{clave}-{consecutivoReceptor}` and require it in
+the response; the original document's status is never used as the message's
+outcome. Persistent `submitAndWait` (`persist`/`store`/`resumePending`)
+refuses an MR. See the
+[support matrix](https://github.com/DojoCodingLabs/hacienda-cr/blob/main/docs/support-matrix.md).
 
 ### Configuration
 

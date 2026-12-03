@@ -33,6 +33,15 @@ export interface SubmissionRequest {
 
   /** Optional callback URL for async status notifications. */
   callbackUrl?: string;
+
+  /**
+   * Receiver consecutive of a MensajeReceptor (20 digits, type 05/06/07 at
+   * characters 9–10). Required for, and only allowed with, a MensajeReceptor
+   * document. For a MensajeReceptor, `clave` is the ORIGINAL document's clave,
+   * `emisor` is the original issuer and `receptor` is the message sender (the
+   * original receptor). Its status key is `{clave}-{consecutivoReceptor}`.
+   */
+  consecutivoReceptor?: string;
 }
 
 /** Response from a successful document submission (HTTP 201/202). */
@@ -66,7 +75,10 @@ export type HaciendaStatus = (typeof HaciendaStatus)[keyof typeof HaciendaStatus
 
 /** Response from polling document status. */
 export interface StatusResponse {
-  /** 50-digit clave. */
+  /**
+   * 50-digit clave, or `{clave}-{consecutivoReceptor}` for a MensajeReceptor
+   * queried by its composite key.
+   */
   clave: string;
 
   /** Current processing status. */

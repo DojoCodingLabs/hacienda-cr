@@ -19,12 +19,12 @@ acceptance does not establish production acceptance.
 | --------------------------------- | -------- | --------------------- | -------------------- | ------------------------------------------------------------------- | ---------------- | -------- | ----------- | --------------------- | ------------------- |
 | FE Factura Electrónica            | 01       | yes                   | yes                  | ordinary IVA13 (`buildExactFacturaXml`), replacement                | yes              | tested   | allowed     | accepted, SDK 0.12.1³ | none                |
 | TE Tiquete Electrónico            | 04       | yes                   | yes                  | `buildExactTiqueteXml`                                              | yes              | tested   | allowed     | accepted, SDK 0.12.1³ | none                |
-| NC Nota de Crédito                | 03       | yes                   | yes                  | total and partial                                                   | yes              | tested   | unverified  | none                  | none                |
-| ND Nota de Débito                 | 02       | yes                   | yes                  | `buildExactNotaDebitoXml`                                           | yes              | tested   | unverified  | none                  | none                |
+| NC Nota de Crédito                | 03       | yes                   | yes                  | total and partial                                                   | yes              | tested   | allowed⁶    | accepted, 2026-12-02⁶ | none                |
+| ND Nota de Débito                 | 02       | yes                   | yes                  | `buildExactNotaDebitoXml`                                           | yes              | tested   | allowed⁶    | accepted, 2026-12-02⁶ | none                |
 | FEC Factura Electrónica de Compra | 08       | yes                   | yes                  | domestic ordinary IVA13, foreign-service IVA13, used personal goods | yes              | tested   | allowed⁴    | accepted, 2026-12-03⁴ | none                |
 | FEE Factura de Exportación        | 09       | yes                   | yes                  | none                                                                | yes              | untested | unverified  | none                  | none                |
 | REP Recibo Electrónico de Pago    | 10       | yes                   | yes                  | none                                                                | yes              | untested | **refused** | none                  | none                |
-| MR Mensaje Receptor               | 05/06/07 | yes                   | yes                  | source-only (`buildExactMensajeReceptorXml`)                        | yes              | tested   | **refused** | none                  | none                |
+| MR Mensaje Receptor               | 05/06/07 | yes                   | yes                  | `buildExactMensajeReceptorXml`                                      | yes              | tested   | unverified⁵ | exploratory⁵          | none                |
 
 1. The legacy builder fixtures validate against both vendored official XSD
    generations (2024 and 2026) with native `xmllint`
@@ -38,10 +38,20 @@ acceptance does not establish production acceptance.
    `aceptado` in the sandbox. See [sandbox 403 investigation](testing/sandbox-403-debug.md).
 4. Domestic ordinary FEC only; the POST party mapping is sandbox-verified. See
    [FEC POST party mapping](#fec-post-party-mapping).
+5. Submittable with `consecutivoReceptor`; see
+   [MensajeReceptor transport](#mensajereceptor-transport). The wire format was
+   accepted in one exploratory sandbox run outside the SDK's gated API
+   ([wire format](#mensajereceptor-wire-format-exploratory-sandbox-run-2026-12-03)).
+   The SDK's own MR transport has no recorded live run yet.
+6. Total NC and ND accepted on 2026-12-02, partial NC on 2026-12-03, through
+   `scripts/validate-sdk-sandbox.mjs` with private evidence bundles (see
+   [sandbox evidence](#sandbox-evidence-2026-12-02) and the
+   [roadmap](roadmap.md)). Production behavior is not proven.
 
 "Submit: allowed" means the SDK submits the family and a real sandbox acceptance
-is recorded. "unverified" means the SDK submits it but no real acceptance is
-recorded. "refused" means the SDK throws before signing or POST. No family has
+is recorded. "unverified" means the SDK submits it but no real acceptance of
+the SDK's own submission path is recorded (for MR, only an exploratory run
+outside the SDK API). "refused" means the SDK throws before signing or POST. No family has
 production evidence.
 
 Roadmap item P0-9 refers to "family 09/10 (REP)". Code 09 is the export invoice
@@ -61,7 +71,7 @@ an 08 named case, and no 08 document has sandbox evidence.
 
 The SDK throws `UnsupportedDocumentFamilyError` (code
 `HaciendaErrorCode.UNSUPPORTED_FAMILY`, with `family`, `reason` and `docsUrl`)
-for REP and MR. The check runs:
+for REP. The check runs:
 
 - in `submitDocument` and `submitAndWait`, before any persistence or network
   access;
@@ -69,16 +79,12 @@ for REP and MR. The check runs:
 - in your own code, via `assertSubmittableDocument({ clave, xml })`, before
   signing.
 
-A document is refused when its XML root is `ReciboElectronicoPago` or
-`MensajeReceptor`, or when the request carries `consecutivoReceptor`. When the
-root is not a known Hacienda document, a clave document type of 10 or 05–07 is
-refused instead. An MR carries the original document's clave, so for an MR only
-the root or `consecutivoReceptor` can identify it.
+A document is refused when its XML root is `ReciboElectronicoPago`, or, when
+the root is not a known Hacienda document, when its clave document type is 10.
 
-The XML builders stay available and are not submittable: `buildReciboPagoXml`,
-`buildDecimalReciboPagoXml`, `buildMensajeReceptorXml`,
-`buildDecimalMensajeReceptorXml` and `buildExactMensajeReceptorXml`. Use them for
-source, XSD and archive work only.
+The REP XML builders stay available and are not submittable:
+`buildReciboPagoXml` and `buildDecimalReciboPagoXml`. Use them for source, XSD
+and archive work only.
 
 ### REP
 
@@ -88,13 +94,76 @@ contradictory mappings pass the native XSD, and no official worked REP 10
 example or written clarification selects one. The gate lifts only with that
 oracle. See [REP monetary oracle research](rep-monetary-oracle-research.md).
 
-### MR
+## MensajeReceptor transport
 
-POST /recepcion requires `consecutivoReceptor` for a confirmation message.
-`SubmissionRequest` (`shared/src/types/api.ts`) does not carry it. There is also
-no receiver-specific outcome oracle: the status GET and the signed
-MensajeHacienda do not distinguish the original invoice's outcome from the
-message's. See [MR transport correlation research](mr-transport-correlation-research.md).
+MR submission follows the
+[wire format observed in the sandbox](#mensajereceptor-wire-format-exploratory-sandbox-run-2026-12-03)
+(roadmap P1-1). The earlier
+[transport correlation research](mr-transport-correlation-research.md) found no
+documented receiver-specific outcome oracle; the sandbox run supplied one, the
+composite status key, which this SDK now relies on.
+
+**Request.** `SubmissionRequest.consecutivoReceptor` is required for an MR and
+refused on any other document (`ValidationError`). Before any persistence or
+network access, the SDK checks against the MR XML that:
+
+- `consecutivoReceptor` is 20 digits with positive branch, terminal and
+  sequence, equals `NumeroConsecutivoReceptor`, and its type (characters 9–10)
+  matches `Mensaje` (1→05, 2→06, 3→07);
+- `clave` is the XML `Clave`, that is, the original document's clave;
+- the POST `emisor` is the original issuer (`NumeroCedulaEmisor`) and the POST
+  `receptor` is present and is the message sender (`NumeroCedulaReceptor`).
+
+An MR without `consecutivoReceptor`, and a clave of type 05–07 without a
+recognisable XML root, are refused with `ValidationError`.
+
+**Building the request.** `buildSubmissionRequest(signedMrXml, { identificationTypes: { emisor, receptor } })`
+derives the whole request from the MR XML: `clave` = `Clave` (the original),
+`fecha` = `FechaEmisionDoc`, `emisor` = `NumeroCedulaEmisor`, `receptor` =
+`NumeroCedulaReceptor` and `consecutivoReceptor` = `NumeroConsecutivoReceptor`.
+The MR XML carries the party numbers but not their identification types, and a
+number does not determine its type (ten digits can be a cédula jurídica `02` or
+a NITE `04`). The SDK therefore never infers a type: `identificationTypes` is
+required for an MR (take it from the original document's Emisor and Receptor),
+and each type/number pair must pass `IdentificacionSchema`. The optional
+`consecutivoReceptor` option must equal the XML value. Both options are refused
+for any other family. The sandbox runner passes the types from its MR input's
+`original`.
+
+**Outcome.** The MR key is `{clave}-{consecutivoReceptor}`
+(`recipientMessageKey`, `submissionStatusKey`).
+
+- `getStatus(http, clave, { consecutivoReceptor })` and
+  `reconcileByClave(http, clave, { consecutivoReceptor })` query
+  `GET /recepcion/{clave}-{consecutivoReceptor}` and require that composite in
+  the response's `clave`. A bare original clave, or another consecutive, is an
+  identity mismatch (`ApiError` / `unknown`), never an outcome.
+- `submitAndWait` polls the composite only. After an HTTP 400 POST it queries
+  the composite once and never re-POSTs. `SubmitAndWaitResult.clave` is the
+  composite.
+- `not_found` stays inconclusive and is never a permission to resubmit. For an
+  MR, a sandbox "no ha sido recibido" cause may name the composite or the
+  original clave, but no other consecutive.
+- The original document's status is never read for an MR, so its acceptance
+  can never be reported as the message's.
+
+**Identity guard.** With an `identityStore`, the MR is keyed by the composite,
+so an MR and its original FE never collide, and two MRs for one FE (different
+consecutives) are separate. Records and `FileSubmissionIdentityStore` file
+names then use the 71-character composite; custom stores must accept it.
+
+**Persistent delivery.** `submitAndWait` with `persist`, `store` or
+`resumePending` refuses an MR with `ValidationError`. `StoredDocument` is keyed
+and validated by the 50-character clave and derives the situation from it; an
+MR shares that clave with its original document and would collide. Use the
+non-persistent path, optionally with an `identityStore`, and recover with
+`reconcileByClave(clave, { consecutivoReceptor })`.
+
+**Not established.** The SDK's own MR request path has not run live yet (the
+orchestrator's post-merge sandbox run is the acceptance). Only mensaje 1 with
+IVA condition 01 was observed; partial (2) and rejection (3) messages, the
+swapped POST party mapping, callbacks carrying the composite and production
+behavior are unverified.
 
 ## FEC POST party mapping
 
@@ -161,8 +230,10 @@ simply be stale. This is a hint, not a rule.
 ### Current behavior
 
 - **SDK** (`buildSubmissionRequest`): derives `clave`, `fecha`, `emisor`,
-  `receptor` and `comprobanteXml` from the signed XML and refuses REP and
-  MensajeReceptor. `submitDocument` / `submitAndWait` still send the caller's
+  `receptor` and `comprobanteXml` from the signed XML and refuses REP. For a
+  MensajeReceptor it also adds `consecutivoReceptor` (see
+  [MensajeReceptor transport](#mensajereceptor-transport)).
+  `submitDocument` / `submitAndWait` still send the caller's
   `SubmissionRequest` unchanged.
 - **CLI** (`hacienda submit`) and the **sandbox runner**
   (`scripts/validate-sdk-sandbox.mjs`) both build the request with
@@ -215,7 +286,7 @@ The sandbox does not distinguish between the parties in the FEC POST. The earlie
 
 ### MensajeReceptor wire format (exploratory sandbox run, 2026-12-03)
 
-The SDK still refuses MR submission (P1-1). One exploratory run, outside the SDK's gated API, built and signed an exact MR (mensaje 1, IVA condition 01) with the SDK builders. It POSTed `{ clave: <original FE clave>, fecha, emisor: <original issuer>, receptor: <MR sender>, consecutivoReceptor, comprobanteXml }` and got **HTTP 202**. Polling `GET /recepcion/{clave}-{consecutivoReceptor}` returned **aceptado**, and the response's `clave` field was the composite `{clave}-{consecutivoReceptor}`. That is the transport contract P1-1 needs:
+This run predates the SDK's MR transport (see [MensajeReceptor transport](#mensajereceptor-transport)). One exploratory run, outside the SDK's gated API, built and signed an exact MR (mensaje 1, IVA condition 01) with the SDK builders. It POSTed `{ clave: <original FE clave>, fecha, emisor: <original issuer>, receptor: <MR sender>, consecutivoReceptor, comprobanteXml }` and got **HTTP 202**. Polling `GET /recepcion/{clave}-{consecutivoReceptor}` returned **aceptado**, and the response's `clave` field was the composite `{clave}-{consecutivoReceptor}`. That is the transport contract P1-1 needs:
 
 - a `consecutivoReceptor` field in the request
 - a status key made of the clave plus the consecutive
