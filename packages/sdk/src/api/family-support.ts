@@ -23,7 +23,7 @@ export type DocumentFamily = "FE" | "TE" | "NC" | "ND" | "FEC" | "FEE" | "REP" |
  *
  * - `allowed`: the SDK submits it and a real sandbox acceptance is recorded.
  * - `unverified`: the SDK submits it, but no real Hacienda acceptance is
- *   recorded (and, for FEC, the POST party mapping is an open question).
+ *   recorded.
  * - `refused`: the SDK throws {@link UnsupportedDocumentFamilyError}.
  */
 export type FamilySubmitStatus = "allowed" | "unverified" | "refused";
@@ -54,7 +54,7 @@ export interface FamilySupport {
   readonly sandboxEvidence: string | null;
   /** Real production evidence, or `null` when none is recorded. */
   readonly productionEvidence: string | null;
-  /** Why submission is refused or unverified. */
+  /** Why submission is refused or unverified, or a caveat on an allowed family. */
   readonly note?: string;
   /** Documentation for this row. */
   readonly docsUrl: string;
@@ -71,10 +71,12 @@ const REP_REASON =
 const MR_REASON =
   "POST /recepcion requires consecutivoReceptor for a confirmation message, SubmissionRequest does not carry it, and there is no receiver-specific outcome oracle to correlate the result with this message.";
 const FEC_NOTE =
-  "Submittable but unverified: Hacienda's API documentation does not say whether the POST emisor must be the XML Emisor (supplier) or the buyer that issues and signs the FEC and owns the clave. See the open question in the support matrix.";
+  "POST party mapping is sandbox-verified: Hacienda's sandbox accepted an FEC with POST emisor = XML Emisor (supplier) and, separately, with POST emisor = XML Receptor (buyer). buildSubmissionRequest sends the XML Emisor as emisor and the XML Receptor as receptor. Only the domestic ordinary case was run; production behavior is not proven.";
 
 const SANDBOX_FE_TE =
   "Accepted (terminal aceptado) in the Hacienda sandbox with SDK 0.12.1; see docs/testing/sandbox-403-debug.md.";
+const SANDBOX_FEC =
+  "Domestic ordinary FEC accepted (terminal aceptado) in the Hacienda sandbox on 2026-12-03 with both POST party mappings; see docs/support-matrix.md.";
 
 const FAMILY_SUPPORT: readonly FamilySupport[] = Object.freeze(
   (
@@ -157,11 +159,11 @@ const FAMILY_SUPPORT: readonly FamilySupport[] = Object.freeze(
         },
         xsdConformance: true,
         signingTested: true,
-        submit: "unverified",
-        sandboxEvidence: null,
+        submit: "allowed",
+        sandboxEvidence: SANDBOX_FEC,
         productionEvidence: null,
         note: FEC_NOTE,
-        docsUrl: `${SUPPORT_MATRIX_URL}#fec-post-party-mapping-open-question`,
+        docsUrl: `${SUPPORT_MATRIX_URL}#fec-post-party-mapping`,
       },
       {
         family: "FEE",

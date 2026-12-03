@@ -68,19 +68,19 @@ describe("getFamilySupport", () => {
     expect(matrix.every((row) => row.productionEvidence === null)).toBe(true);
   });
 
-  it("records sandbox evidence only for FE and TE", () => {
+  it("records sandbox evidence for FE, TE and FEC", () => {
     const withEvidence = getFamilySupport()
       .filter((row) => row.sandboxEvidence !== null)
       .map((row) => row.family);
-    expect(withEvidence).toEqual(["FE", "TE"]);
+    expect(withEvidence).toEqual(["FE", "TE", "FEC"]);
   });
 
-  it("refuses REP and MR, keeps FEC unverified", () => {
+  it("refuses REP and MR, allows FEC (sandbox-verified party mapping)", () => {
     const submit = Object.fromEntries(getFamilySupport().map((row) => [row.family, row.submit]));
     expect(submit).toMatchObject({
       FE: "allowed",
       TE: "allowed",
-      FEC: "unverified",
+      FEC: "allowed",
       REP: "refused",
       MR: "refused",
     });

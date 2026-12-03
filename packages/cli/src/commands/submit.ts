@@ -18,7 +18,6 @@ import { defineCommand } from "citty";
 import { FacturaElectronicaSchema } from "@dojocoding/hacienda-shared";
 import type { FacturaElectronica } from "@dojocoding/hacienda-shared";
 import type { DecimalDocumentInput, Identificacion } from "@dojocoding/hacienda-shared";
-import type { SubmissionRequest } from "@dojocoding/hacienda-shared";
 import {
   buildDecimalDocumentXml,
   buildFacturaXml,
@@ -27,6 +26,7 @@ import {
   signAndEncode,
   submitAndWait,
   assertSubmittableDocument,
+  buildSubmissionRequest,
   UnsupportedDocumentFamilyError,
   SubmissionIdentityError,
   loadConfig,
@@ -345,33 +345,16 @@ export const submitCommand = defineCommand({
         signedXmlBase64 = Buffer.from(decision.document.xml, "utf8").toString("base64");
       }
 
-      const signedValidation = await validateDocumentXml(
-        Buffer.from(signedXmlBase64, "base64").toString("utf-8"),
-        { requireSignature: true },
-      );
+      const signedXml = Buffer.from(signedXmlBase64, "base64").toString("utf-8");
+      const signedValidation = await validateDocumentXml(signedXml, { requireSignature: true });
       if (!signedValidation.valid)
         throw new Error(
           `Signed XML schema validation failed: ${signedValidation.issues.join("; ")}`,
         );
 
-      // Build submission request
-      const receptor = document.receptor?.identificacion
-        ? {
-            tipoIdentificacion: document.receptor.identificacion.tipo,
-            numeroIdentificacion: document.receptor.identificacion.numero,
-          }
-        : undefined;
-
-      const request: SubmissionRequest = {
-        clave,
-        fecha: document.fechaEmision,
-        emisor: {
-          tipoIdentificacion: document.emisor.identificacion.tipo,
-          numeroIdentificacion: document.emisor.identificacion.numero,
-        },
-        receptor,
-        comprobanteXml: signedXmlBase64,
-      };
+      // Derive the POST payload from the signed document (one SDK rule for
+      // every family; see docs/support-matrix.md).
+      const request = buildSubmissionRequest(signedXml, { clave });
 
       // Submit and wait for response
       if (!args.json) {

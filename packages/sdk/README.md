@@ -151,6 +151,7 @@ documents. `"legacy-tofixed"` may stop being the default only in 1.0. See
 | `bootstrapClient()`           | Function | Creates an authenticated HTTP client from a saved profile    |
 | `RateLimiter`                 | Class    | Request rate limiter                                         |
 | `submitDocument()`            | Function | Submits a document (POST /recepcion)                         |
+| `buildSubmissionRequest()`    | Function | POST payload (clave, fecha, parties, Base64) from signed XML |
 | `getStatus()`                 | Function | Gets document status (GET /recepcion/{clave})                |
 | `submitAndWait()`             | Function | Submits and polls until terminal status                      |
 | `withRetry()`                 | Function | Wraps an async operation with retry logic                    |

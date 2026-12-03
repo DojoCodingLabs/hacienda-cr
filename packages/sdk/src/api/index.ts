@@ -45,6 +45,10 @@ export type {
   SubmittableDocumentFacts,
 } from "./family-support.js";
 
+// POST payload derived from the signed document
+export { buildSubmissionRequest, MAX_POST_IDENTIFICATION_LENGTH } from "./submission-request.js";
+export type { BuildSubmissionRequestOptions } from "./submission-request.js";
+
 // Orchestrator
 export { submitAndWait } from "./orchestrator.js";
 export type { SubmitAndWaitOptions, SubmitAndWaitResult } from "./orchestrator.js";

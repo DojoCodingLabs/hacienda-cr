@@ -21,7 +21,7 @@ acceptance does not establish production acceptance.
 | TE Tiquete Electrónico            | 04       | yes                   | yes                  | `buildExactTiqueteXml`                                              | yes              | tested   | allowed     | accepted, SDK 0.12.1³ | none                |
 | NC Nota de Crédito                | 03       | yes                   | yes                  | total and partial                                                   | yes              | tested   | unverified  | none                  | none                |
 | ND Nota de Débito                 | 02       | yes                   | yes                  | `buildExactNotaDebitoXml`                                           | yes              | tested   | unverified  | none                  | none                |
-| FEC Factura Electrónica de Compra | 08       | yes                   | yes                  | domestic ordinary IVA13, foreign-service IVA13, used personal goods | yes              | tested   | unverified⁴ | none                  | none                |
+| FEC Factura Electrónica de Compra | 08       | yes                   | yes                  | domestic ordinary IVA13, foreign-service IVA13, used personal goods | yes              | tested   | allowed⁴    | accepted, 2026-12-03⁴ | none                |
 | FEE Factura de Exportación        | 09       | yes                   | yes                  | none                                                                | yes              | untested | unverified  | none                  | none                |
 | REP Recibo Electrónico de Pago    | 10       | yes                   | yes                  | none                                                                | yes              | untested | **refused** | none                  | none                |
 | MR Mensaje Receptor               | 05/06/07 | yes                   | yes                  | source-only (`buildExactMensajeReceptorXml`)                        | yes              | tested   | **refused** | none                  | none                |
@@ -36,7 +36,8 @@ acceptance does not establish production acceptance.
    A synthetic certificate proves XML mechanics, not signer authority.
 3. A factura and a tiquete built and signed with SDK 0.12.1 reached a terminal
    `aceptado` in the sandbox. See [sandbox 403 investigation](testing/sandbox-403-debug.md).
-4. See [FEC POST party mapping](#fec-post-party-mapping-open-question).
+4. Domestic ordinary FEC only; the POST party mapping is sandbox-verified. See
+   [FEC POST party mapping](#fec-post-party-mapping).
 
 "Submit: allowed" means the SDK submits the family and a real sandbox acceptance
 is recorded. "unverified" means the SDK submits it but no real acceptance is
@@ -95,11 +96,16 @@ no receiver-specific outcome oracle: the status GET and the signed
 MensajeHacienda do not distinguish the original invoice's outcome from the
 message's. See [MR transport correlation research](mr-transport-correlation-research.md).
 
-## FEC POST party mapping (open question)
+## FEC POST party mapping
 
-Status: **not conclusive.** FEC stays "submit: unverified". The current behavior
-is unchanged, and the sandbox runner refuses a live FEC POST without an explicit
-acknowledgement.
+Status: **sandbox-verified, both mappings accepted; the SDK sends the XML
+Emisor.** `buildSubmissionRequest(signedXml)` encodes the rule for every
+family, FEC included: POST `emisor` = XML `Emisor/Identificacion`, POST
+`receptor` = XML `Receptor/Identificacion` when present. For FEC that is the
+supplier as `emisor` and the buyer as `receptor`. Hacienda's sandbox accepted
+this mapping and the reverse one (2026-12-03, below), so the sandbox does not
+discriminate. Production behavior is not proven by sandbox runs, and only the
+domestic ordinary FEC case was run.
 
 ### What the primary sources settle
 
@@ -154,19 +160,30 @@ simply be stale. This is a hint, not a rule.
 
 ### Current behavior
 
-- **Sandbox runner** (`scripts/validate-sdk-sandbox.mjs`): sends
-  `emisor` = XML Emisor (supplier) and `receptor` = XML Receptor (buyer). The
-  clave is bound to the buyer. A live FEC `submit` fails with
-  `FEC_PARTY_MAPPING_UNVERIFIED` unless
-  `HACIENDA_SANDBOX_FEC_ACK=party-mapping-unverified` is set, in addition to the
-  usual submit opt-in.
-- **CLI** (`hacienda submit`): builds and submits only FE input, so it never
-  sends an FEC. The generic request it composes uses the XML Emisor as
-  `emisor`.
-- **SDK** (`submitDocument` / `submitAndWait`): sends the caller's
-  `SubmissionRequest` unchanged and does not pick FEC parties.
+- **SDK** (`buildSubmissionRequest`): derives `clave`, `fecha`, `emisor`,
+  `receptor` and `comprobanteXml` from the signed XML and refuses REP and
+  MensajeReceptor. `submitDocument` / `submitAndWait` still send the caller's
+  `SubmissionRequest` unchanged.
+- **CLI** (`hacienda submit`) and the **sandbox runner**
+  (`scripts/validate-sdk-sandbox.mjs`) both build the request with
+  `buildSubmissionRequest`. The runner no longer needs an FEC acknowledgement.
 - **Coherent-reference rehearsal**: records the registry `emisor` as the buyer.
   It does not POST.
+
+#### Identification numbers the POST cannot carry
+
+The API documentation caps `numeroIdentificacion` at 12 characters, while types
+05/06 allow up to 20 in the XML (annex p. 19). `buildSubmissionRequest` never
+truncates and never swaps parties:
+
+- an XML **Emisor** longer than 12 characters throws a `ValidationError`, because
+  the POST `emisor` is required;
+- an XML **Receptor** longer than 12 characters is **omitted** from the POST.
+  The API documentation marks `receptor` optional, the SDK's `SubmissionRequest`
+  types it as optional, and Hacienda accepted TE submissions with no POST
+  `receptor` (SDK 0.12.1 sandbox evidence). The full identification stays in the
+  signed XML. No sandbox run has yet exercised an FE with a long foreign
+  receptor.
 
 ### Sandbox evidence (2026-12-02)
 
@@ -194,7 +211,7 @@ The supplier in these runs is a real _Inscrito_ taxpayer, a large public institu
 | A   | XML Emisor (supplier) | XML Receptor (buyer)  | **aceptado** |
 | B   | XML Receptor (buyer)  | XML Emisor (supplier) | **aceptado** |
 
-The sandbox does not distinguish between the parties in the FEC POST. The earlier rejections came only from the fictitious supplier not being _Inscrito_. The SDK's current choice (XML Emisor) is accepted. The runner's `HACIENDA_SANDBOX_FEC_ACK` can be removed once the P0-7 request helper encodes this rule. Production behavior is not proven by sandbox runs.
+The sandbox does not distinguish between the parties in the FEC POST. The earlier rejections came only from the fictitious supplier not being _Inscrito_. The SDK's choice (XML Emisor) is accepted and is now encoded in `buildSubmissionRequest` (roadmap P0-7); the runner's FEC acknowledgement has been removed. Production behavior is not proven by sandbox runs.
 
 ### MensajeReceptor wire format (exploratory sandbox run, 2026-12-03)
 
@@ -204,11 +221,9 @@ The SDK still refuses MR submission (P1-1). One exploratory run, outside the SDK
 - a status key made of the clave plus the consecutive
 - a response identity check that matches the composite clave
 
-### What would close it
+### What remains open
 
-Either a written Hacienda clarification of the FEC POST `emisor`/`receptor`
-semantics, or one separately authorized, controlled sandbox FEC run that
-records the accepted mapping. A rejection proves little on its own, because it
-can have other causes. Once the rule is known, encode it in one SDK helper
-(roadmap P0-7, `buildSubmissionRequest(document)`), add a test per family, and
-remove the runner acknowledgement.
+A written Hacienda clarification of the FEC POST `emisor`/`receptor` semantics,
+or a supervised production FEC, would establish the production rule. Until
+then the SDK keeps the sandbox-accepted XML Emisor mapping. The foreign-service
+and used-goods FEC cases have no sandbox run.
