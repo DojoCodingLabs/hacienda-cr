@@ -185,6 +185,25 @@ What these runs establish:
 - Swapping the POST `emisor` did not change the outcome. Hacienda validates the **XML Emisor (supplier)** of a domestic FEC against the RUT and requires it to be _Inscrito_. This matches the domestic use of FEC: buying from a registered taxpayer who does not issue e-invoices. A fictitious supplier cannot be accepted, so the POST mapping is still unproven. Closing it needs a run with a real inscribed supplier.
 - Activity codes must use the issued CIIU4 form (`6209.0`); `620900` is rejected.
 
+### Sandbox evidence (2026-12-03): mapping settled in sandbox
+
+The supplier in these runs is a real _Inscrito_ taxpayer, a large public institution, with no fiscal effect in sandbox. Hacienda accepted **both** mappings, with no warnings:
+
+| Run | POST `emisor`         | POST `receptor`       | Result       |
+| --- | --------------------- | --------------------- | ------------ |
+| A   | XML Emisor (supplier) | XML Receptor (buyer)  | **aceptado** |
+| B   | XML Receptor (buyer)  | XML Emisor (supplier) | **aceptado** |
+
+The sandbox does not distinguish between the parties in the FEC POST. The earlier rejections came only from the fictitious supplier not being _Inscrito_. The SDK's current choice (XML Emisor) is accepted. The runner's `HACIENDA_SANDBOX_FEC_ACK` can be removed once the P0-7 request helper encodes this rule. Production behavior is not proven by sandbox runs.
+
+### MensajeReceptor wire format (exploratory sandbox run, 2026-12-03)
+
+The SDK still refuses MR submission (P1-1). One exploratory run, outside the SDK's gated API, built and signed an exact MR (mensaje 1, IVA condition 01) with the SDK builders. It POSTed `{ clave: <original FE clave>, fecha, emisor: <original issuer>, receptor: <MR sender>, consecutivoReceptor, comprobanteXml }` and got **HTTP 202**. Polling `GET /recepcion/{clave}-{consecutivoReceptor}` returned **aceptado**, and the response's `clave` field was the composite `{clave}-{consecutivoReceptor}`. That is the transport contract P1-1 needs:
+
+- a `consecutivoReceptor` field in the request
+- a status key made of the clave plus the consecutive
+- a response identity check that matches the composite clave
+
 ### What would close it
 
 Either a written Hacienda clarification of the FEC POST `emisor`/`receptor`
