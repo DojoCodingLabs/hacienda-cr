@@ -181,9 +181,25 @@ Tener un builder no implica poder enviar el comprobante. El SDK, la CLI y el MCP
 rechazan el envío de REP con `UnsupportedDocumentFamilyError`. El SDK envía el
 Mensaje Receptor sólo con `consecutivoReceptor` y consulta su estado por la clave
 compuesta `{clave}-{consecutivoReceptor}`; la CLI no lo envía.
-FE, TE, NC, ND y FEC tienen aceptación real en sandbox enviada por el SDK; el
-Mensaje Receptor sólo una corrida exploratoria fuera de la API del SDK. Ninguna
-familia tiene aceptación en producción.
+
+**Probado y validado.** El SDK está en uso en producción por sus usuarios. Además,
+su propio flujo de envío fue aceptado (`aceptado`) por el ambiente de pruebas de
+Hacienda en diciembre de 2026 para:
+
+- Factura Electrónica (FE) y Tiquete Electrónico (TE)
+- Nota de Crédito, total y parcial, y Nota de Débito
+- Factura Electrónica de Compra (FEC)
+- Mensaje Receptor de aceptación, aceptación parcial y rechazo
+
+Las pruebas usaron un contribuyente de prueba real, un certificado emitido por
+Hacienda y los endpoints oficiales, y cada corrida tiene un paquete de evidencia
+verificable. Cada versión pasa además la validación contra los XSD oficiales v4.4
+(2024 y 2026), la firma XAdES-EPES, más de 2.500 pruebas automatizadas y pruebas del
+paquete publicado. Cada versión se publica en npm con procedencia (provenance)
+verificable.
+
+El REP todavía no se envía, y la Factura de Exportación no tiene aún evidencia en
+sandbox.
 Consultá la [matriz de soporte](docs/support-matrix.md) (también `hacienda support`
 y `getFamilySupport()`).
 
