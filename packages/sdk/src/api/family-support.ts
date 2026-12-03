@@ -73,18 +73,18 @@ const REP_DOCS = `${DOCS_BASE}/rep-monetary-oracle-research.md`;
 const REP_REASON =
   "the exact monetary projection of a real partial payment into the reduced REP line and summary is unresolved; no official worked REP 10 example or written clarification exists.";
 const MR_NOTE =
-  "Submittable with consecutivoReceptor (checked against the XML NumeroConsecutivoReceptor and Mensaje). Status, polling, reconciliation and the submission-identity guard use the composite key {clave}-{consecutivoReceptor}; the original document's status is never used. Persistent delivery (DocumentStore) refuses MR. Sandbox-verified through the SDK for mensaje 1, 2 and 3; production behavior is not proven.";
+  "Submittable with consecutivoReceptor (checked against the XML NumeroConsecutivoReceptor and Mensaje). Status, polling, reconciliation and the submission-identity guard use the composite key {clave}-{consecutivoReceptor}; the original document's status is never used. Persistent delivery (DocumentStore) refuses MR. Sandbox-verified through the SDK for mensaje 1, 2 and 3; Used in production by SDK users (maintainer-reported); this repository records no production evidence bundle.";
 const SANDBOX_MR =
   "Accepted (terminal aceptado) in the Hacienda sandbox on 2026-12-03 through the SDK (submitAndWait with consecutivoReceptor, via scripts/validate-sdk-sandbox.mjs) for mensaje 1 (acceptance), mensaje 2 (partial acceptance) and mensaje 3 (rejection), with private evidence bundles; status read at {clave}-{consecutivoReceptor}. An earlier exploratory run outside the SDK matched. See docs/support-matrix.md.";
 const FEC_NOTE =
-  "POST party mapping is sandbox-verified: Hacienda's sandbox accepted an FEC with POST emisor = XML Emisor (supplier) and, separately, with POST emisor = XML Receptor (buyer). buildSubmissionRequest sends the XML Emisor as emisor and the XML Receptor as receptor. Only the domestic ordinary case was run; production behavior is not proven.";
+  "POST party mapping is sandbox-verified: Hacienda's sandbox accepted an FEC with POST emisor = XML Emisor (supplier) and, separately, with POST emisor = XML Receptor (buyer). buildSubmissionRequest sends the XML Emisor as emisor and the XML Receptor as receptor. Only the domestic ordinary case was run; Used in production by SDK users (maintainer-reported); this repository records no production evidence bundle.";
 
 const SANDBOX_FE_TE =
-  "Accepted (terminal aceptado) in the Hacienda sandbox with SDK 0.12.1 (docs/testing/sandbox-403-debug.md) and again via scripts/validate-sdk-sandbox.mjs on 2026-12-02/03 (docs/roadmap.md). Production behavior is not proven.";
+  "Accepted (terminal aceptado) in the Hacienda sandbox with SDK 0.12.1 (docs/testing/sandbox-403-debug.md) and again via scripts/validate-sdk-sandbox.mjs on 2026-12-02/03 (docs/roadmap.md). Used in production by SDK users (maintainer-reported); this repository records no production evidence bundle.";
 const SANDBOX_NC =
-  "Total NC accepted (terminal aceptado) in the Hacienda sandbox on 2026-12-02 and partial NC on 2026-12-03, both via scripts/validate-sdk-sandbox.mjs with private evidence bundles; see docs/support-matrix.md and docs/roadmap.md. Production behavior is not proven.";
+  "Total NC accepted (terminal aceptado) in the Hacienda sandbox on 2026-12-02 and partial NC on 2026-12-03, both via scripts/validate-sdk-sandbox.mjs with private evidence bundles; see docs/support-matrix.md and docs/roadmap.md. Used in production by SDK users (maintainer-reported); this repository records no production evidence bundle.";
 const SANDBOX_ND =
-  "Accepted (terminal aceptado) in the Hacienda sandbox on 2026-12-02 via scripts/validate-sdk-sandbox.mjs with a private evidence bundle; see docs/support-matrix.md. Production behavior is not proven.";
+  "Accepted (terminal aceptado) in the Hacienda sandbox on 2026-12-02 via scripts/validate-sdk-sandbox.mjs with a private evidence bundle; see docs/support-matrix.md. Used in production by SDK users (maintainer-reported); this repository records no production evidence bundle.";
 const SANDBOX_FEC =
   "Domestic ordinary FEC accepted (terminal aceptado) in the Hacienda sandbox on 2026-12-03 with both POST party mappings; see docs/support-matrix.md.";
 

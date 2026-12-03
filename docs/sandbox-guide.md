@@ -140,3 +140,17 @@ MCP `draft_invoice` devuelve una plantilla con placeholders que debés completar
 | Rechazo de Hacienda                      | Revisá `rejectionReason` y `responseXml`; corregí la causa mediante el flujo de tu producto.    |
 
 El ejemplo permite verificar localmente datos, XSD y firma; la aceptación real requiere ejecutar el envío con tus credenciales sandbox.
+
+## Observación -37 (dirección del emisor)
+
+Hacienda puede devolver un comprobante **aceptado** con la observación -37: "los
+datos suministrados en provincia, cantón y distrito del 'emisor' no concuerdan
+con la información registrada en la Dirección General de Tributación". No es un
+rechazo. Hacienda compara los códigos de `Emisor/Ubicacion` con el domicilio del
+emisor en el Registro Único Tributario (RUT).
+
+Para eliminarla, enviá exactamente los códigos de provincia, cantón y distrito
+del domicilio fiscal inscrito en el RUT. En el ambiente de pruebas, la copia del
+registro puede no coincidir con tu perfil actual en TRIBU-CR/OVi, así que la
+observación puede persistir en sandbox aunque los datos sean correctos. Ver la
+[matriz de soporte](support-matrix.md#hacienda-observation--37-issuer-address).

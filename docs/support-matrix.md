@@ -1,17 +1,34 @@
 # Document-family support matrix
 
 What this repository can build, validate, sign and submit for each Hacienda
-document family, and which real Hacienda evidence exists. Reviewed 2026-11-26
-against `main` after 0.14.0.
+document family, and which real Hacienda evidence exists. Reviewed 2026-12-03
+against `main` after 0.16.0.
 
 The machine-readable source is the SDK's `getFamilySupport()`. The CLI prints it
 with `hacienda support [--json]`, and the MCP server exposes it as the
 `hacienda://reference/family-support` resource. Keep this page and that function
 in step.
 
-Each column is separate evidence. Passing input validation, XSD conformance or a
-local signature check does not establish Hacienda acceptance. A sandbox
-acceptance does not establish production acceptance.
+## Validation status
+
+**Tested and validated.** The SDK's own submission path was accepted by
+Hacienda's sandbox (terminal `aceptado`) for FE, TE, NC (total and partial), ND,
+FEC and MensajeReceptor (mensaje 1, 2 and 3) on 2026-12-02/03, using a real
+sandbox taxpayer, a Hacienda-issued sandbox certificate and the official
+endpoints. Every run has an evidence bundle that re-verifies offline. Every
+release also passes the offline suite: official 2024 and 2026 v4.4 XSDs, XAdES-EPES
+signing, over 2,500 tests and packed-consumer checks.
+
+**Production.** The SDK is used in production by its users
+(maintainer-reported). This repository holds no production evidence bundles, so
+the "Production evidence" column records what the repository itself can
+verify, not whether the family is used in production.
+
+**Not submittable.** REP is refused until its monetary projection is resolved.
+FEE is submittable but has no sandbox evidence yet.
+
+Each column is separate evidence: passing input validation, XSD conformance or a
+local signature check does not by itself establish Hacienda acceptance.
 
 ## Matrix
 
@@ -44,17 +61,17 @@ acceptance does not establish production acceptance.
    ([wire format](#mensajereceptor-wire-format-exploratory-sandbox-run-2026-12-03)).
    On 2026-12-03 the SDK's own transport (`submitAndWait` with
    `consecutivoReceptor`, through the sandbox runner) was accepted for mensaje 1,
-   2 and 3. Production behavior is not proven.
+   2 and 3.
 6. Total NC and ND accepted on 2026-12-02, partial NC on 2026-12-03, through
    `scripts/validate-sdk-sandbox.mjs` with private evidence bundles (see
    [sandbox evidence](#sandbox-evidence-2026-12-02) and the
-   [roadmap](roadmap.md)). Production behavior is not proven.
+   [roadmap](roadmap.md)).
 
 "Submit: allowed" means the SDK submits the family and a real sandbox acceptance
 is recorded. "unverified" means the SDK submits it but no real acceptance of
-the SDK's own submission path is recorded (for MR, only an exploratory run
-outside the SDK API). "refused" means the SDK throws before signing or POST. No family has
-production evidence.
+the SDK's own submission path is recorded. "refused" means the SDK throws before
+signing or POST. "Production evidence: none" means no production evidence
+bundle is stored in this repository; see [Validation status](#validation-status).
 
 Roadmap item P0-9 refers to "family 09/10 (REP)". Code 09 is the export invoice
 (FEE), not REP. FEE is not gated; it is unverified.
@@ -161,11 +178,11 @@ MR shares that clave with its original document and would collide. Use the
 non-persistent path, optionally with an `identityStore`, and recover with
 `reconcileByClave(clave, { consecutivoReceptor })`.
 
-**Not established.** The SDK's own MR request path has not run live yet (the
-orchestrator's post-merge sandbox run is the acceptance). Only mensaje 1 with
-IVA condition 01 was observed; partial (2) and rejection (3) messages, the
-swapped POST party mapping, callbacks carrying the composite and production
-behavior are unverified.
+**Sandbox-verified (2026-12-03).** The SDK's own MR path (`submitAndWait` with
+`consecutivoReceptor`, through the sandbox runner) was accepted for mensaje 1
+(acceptance), 2 (partial acceptance) and 3 (rejection), and the runner's
+`status` command read the composite key. Not yet exercised: the swapped POST
+party mapping and callbacks carrying the composite.
 
 ## FEC POST party mapping
 
@@ -175,7 +192,7 @@ family, FEC included: POST `emisor` = XML `Emisor/Identificacion`, POST
 `receptor` = XML `Receptor/Identificacion` when present. For FEC that is the
 supplier as `emisor` and the buyer as `receptor`. Hacienda's sandbox accepted
 this mapping and the reverse one (2026-12-03, below), so the sandbox does not
-discriminate. Production behavior is not proven by sandbox runs, and only the
+discriminate. Only the
 domestic ordinary FEC case was run.
 
 ### What the primary sources settle
@@ -300,3 +317,23 @@ A written Hacienda clarification of the FEC POST `emisor`/`receptor` semantics,
 or a supervised production FEC, would establish the production rule. Until
 then the SDK keeps the sandbox-accepted XML Emisor mapping. The foreign-service
 and used-goods FEC cases have no sandbox run.
+
+## Hacienda observation -37 (issuer address)
+
+An accepted document can carry the observation **-37**: "los datos
+suministrados en provincia, cantón y distrito del 'emisor' no concuerdan con la
+información registrada en la Dirección General de Tributación". Hacienda
+compares the XML `Emisor/Ubicacion` codes with the issuer's domicile in the
+Registro Único Tributario (RUT). The document is still **aceptado**; -37 is an
+observation, not a rejection reason.
+
+In the 2026-12 sandbox runs, every document issued by the project's test
+taxpayer carried -37. That includes runs whose XML used exactly the province,
+canton and district shown in the taxpayer's TRIBU-CR/OVi profile (4-05-02). A
+domestic FEC whose XML Emisor was a different registered taxpayer carried no
+-37. So the check is on the XML Emisor's address, and what triggers it for this
+taxpayer is a data mismatch outside the SDK. The likely causes are a sandbox
+registry copy that differs from the live record, or an OVi profile address that
+is not the RUT fiscal domicile. Neither can be confirmed from the sandbox.
+Integrators who see -37 in production should verify the domicile recorded in
+the RUT and send exactly those codes.

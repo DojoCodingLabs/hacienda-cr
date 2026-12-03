@@ -10,7 +10,7 @@
  * when present. For FEC the XML Emisor is the supplier and the XML Receptor is
  * the buyer that issues, signs and owns the clave. Controlled sandbox runs on
  * 2026-12-03 accepted an FEC with this mapping and with the reverse one, so the
- * sandbox does not discriminate; production behavior is not proven. See
+ * sandbox does not discriminate; production use is maintainer-reported, with no evidence bundle in this repository. See
  * `docs/support-matrix.md` ("FEC POST party mapping").
  *
  * A MensajeReceptor has no Emisor/Receptor elements: its POST uses the

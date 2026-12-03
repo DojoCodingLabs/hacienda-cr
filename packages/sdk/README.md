@@ -4,6 +4,28 @@ Core SDK for Costa Rica electronic invoicing (Hacienda API v4.4).
 
 Provides authentication, XML generation, XAdES-EPES digital signing, tax calculation, and a typed HTTP client for the Ministerio de Hacienda API.
 
+## Status: tested and validated
+
+The SDK is used in production by its users. Its own submission path
+(`buildSubmissionRequest` and `submitAndWait`) was accepted by Hacienda's
+sandbox on 2026-12-02/03 for:
+
+- FE and TE
+- NC (total and partial) and ND
+- FEC
+- MensajeReceptor (mensaje 1, 2 and 3)
+
+The runs used a real sandbox taxpayer, a Hacienda-issued certificate and the
+official endpoints, and each has a verifiable evidence bundle. Every release
+also passes:
+
+- the official v4.4 XSD validation (2024 and 2026)
+- XAdES-EPES signing tests
+- packed-consumer checks
+
+REP submission is refused and FEE has no sandbox evidence yet. See the
+[support matrix](../../docs/support-matrix.md) or call `getFamilySupport()`.
+
 ## Installation
 
 ```bash
