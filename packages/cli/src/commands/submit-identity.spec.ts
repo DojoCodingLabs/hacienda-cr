@@ -100,6 +100,19 @@ describe("hacienda submit submission identity", () => {
     expect(await submit()).toBeUndefined();
     expect(http.post).toHaveBeenCalledOnce();
     expect(http.post.mock.calls[0]?.[0]).toBe("/recepcion");
+    // The POST payload comes from the SDK's buildSubmissionRequest: XML parties.
+    expect(http.post.mock.calls[0]?.[1]).toMatchObject({
+      clave: CLAVE,
+      fecha: SIMPLE_INVOICE.fechaEmision,
+      emisor: {
+        tipoIdentificacion: SIMPLE_INVOICE.emisor.identificacion.tipo,
+        numeroIdentificacion: SIMPLE_INVOICE.emisor.identificacion.numero,
+      },
+      receptor: {
+        tipoIdentificacion: SIMPLE_INVOICE.receptor.identificacion?.tipo,
+        numeroIdentificacion: SIMPLE_INVOICE.receptor.identificacion?.numero,
+      },
+    });
     expect(lastJson()).toMatchObject({ success: true, clave: CLAVE, status: "aceptado" });
 
     const stores = openSubmissionStores("sandbox", join(dir, ".hacienda-cr"));

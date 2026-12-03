@@ -323,12 +323,15 @@ export {
   familyFromDocumentType,
   assertSubmittableDocument,
   SUPPORT_MATRIX_URL,
+  buildSubmissionRequest,
+  MAX_POST_IDENTIFICATION_LENGTH,
 } from "./api/index.js";
 export type {
   DocumentFamily,
   FamilySubmitStatus,
   FamilySupport,
   SubmittableDocumentFacts,
+  BuildSubmissionRequestOptions,
   HistoryRequestOptions,
   FetchWithTimeoutOptions,
   HttpClientOptions,

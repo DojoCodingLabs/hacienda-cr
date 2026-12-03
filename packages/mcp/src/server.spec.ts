@@ -1128,7 +1128,7 @@ describe("MCP Server", () => {
       };
       expect(data.docsUrl).toMatch(/support-matrix\.md$/);
       const submit = Object.fromEntries(data.families.map((row) => [row.family, row.submit]));
-      expect(submit).toMatchObject({ REP: "refused", MR: "refused", FEC: "unverified" });
+      expect(submit).toMatchObject({ REP: "refused", MR: "refused", FEC: "allowed" });
     });
   });
 
