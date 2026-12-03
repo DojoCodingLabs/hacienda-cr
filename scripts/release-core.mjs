@@ -64,10 +64,10 @@ export async function publishPlan(plan, publish, verify) {
   }
 }
 
-/** A successful npm publish may precede registry indexing by several minutes. */
+/** A successful npm publish may precede registry indexing by several minutes (0.15.0 and 0.16.0 both exceeded 3); wait up to 10. */
 export async function verifyPublishedArtifact(
   artifact,
-  { lookup = registryMetadata, wait = sleep, attempts = 37, delayMs = 5000 } = {},
+  { lookup = registryMetadata, wait = sleep, attempts = 121, delayMs = 5000 } = {},
 ) {
   for (let attempt = 0; attempt < attempts; attempt++) {
     const metadata = await lookup(artifact.name, artifact.version);
