@@ -24,7 +24,7 @@ acceptance does not establish production acceptance.
 | FEC Factura Electrónica de Compra | 08       | yes                   | yes                  | domestic ordinary IVA13, foreign-service IVA13, used personal goods | yes              | tested   | allowed⁴    | accepted, 2026-12-03⁴ | none                |
 | FEE Factura de Exportación        | 09       | yes                   | yes                  | none                                                                | yes              | untested | unverified  | none                  | none                |
 | REP Recibo Electrónico de Pago    | 10       | yes                   | yes                  | none                                                                | yes              | untested | **refused** | none                  | none                |
-| MR Mensaje Receptor               | 05/06/07 | yes                   | yes                  | `buildExactMensajeReceptorXml`                                      | yes              | tested   | unverified⁵ | exploratory⁵          | none                |
+| MR Mensaje Receptor               | 05/06/07 | yes                   | yes                  | `buildExactMensajeReceptorXml`                                      | yes              | tested   | allowed⁵    | accepted⁵             | none                |
 
 1. The legacy builder fixtures validate against both vendored official XSD
    generations (2024 and 2026) with native `xmllint`
@@ -42,7 +42,9 @@ acceptance does not establish production acceptance.
    [MensajeReceptor transport](#mensajereceptor-transport). The wire format was
    accepted in one exploratory sandbox run outside the SDK's gated API
    ([wire format](#mensajereceptor-wire-format-exploratory-sandbox-run-2026-12-03)).
-   The SDK's own MR transport has no recorded live run yet.
+   On 2026-12-03 the SDK's own transport (`submitAndWait` with
+   `consecutivoReceptor`, through the sandbox runner) was accepted for mensaje 1
+   and mensaje 3. Mensaje 2 and production behavior are not proven.
 6. Total NC and ND accepted on 2026-12-02, partial NC on 2026-12-03, through
    `scripts/validate-sdk-sandbox.mjs` with private evidence bundles (see
    [sandbox evidence](#sandbox-evidence-2026-12-02) and the

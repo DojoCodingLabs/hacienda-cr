@@ -69,17 +69,18 @@ describe("getFamilySupport", () => {
     expect(matrix.every((row) => row.productionEvidence === null)).toBe(true);
   });
 
-  it("records SDK-path sandbox evidence for FE, TE, NC, ND and FEC, and exploratory evidence for MR", () => {
+  it("records SDK-path sandbox evidence for FE, TE, NC, ND, FEC and MR", () => {
     const withEvidence = getFamilySupport()
       .filter((row) => row.sandboxEvidence !== null)
       .map((row) => row.family);
     expect(withEvidence).toEqual(["FE", "TE", "NC", "ND", "FEC", "MR"]);
     const mr = getFamilySupport().find((row) => row.family === "MR");
-    expect(mr?.sandboxEvidence).toMatch(/^Exploratory/);
+    expect(mr?.sandboxEvidence).toMatch(/through the SDK/);
+    expect(mr?.sandboxEvidence).toMatch(/mensaje 1.*mensaje 3/);
     expect(mr?.note).toMatch(/\{clave\}-\{consecutivoReceptor\}/);
   });
 
-  it("refuses REP only; MR is submittable but unverified", () => {
+  it("refuses REP only; MR is submittable and sandbox-verified", () => {
     const submit = Object.fromEntries(getFamilySupport().map((row) => [row.family, row.submit]));
     expect(submit).toMatchObject({
       FE: "allowed",
@@ -89,7 +90,7 @@ describe("getFamilySupport", () => {
       FEC: "allowed",
       FEE: "unverified",
       REP: "refused",
-      MR: "unverified",
+      MR: "allowed",
     });
   });
 });

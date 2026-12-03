@@ -275,7 +275,7 @@ describe("hacienda support", () => {
       };
       expect(output.families).toEqual(JSON.parse(JSON.stringify(getFamilySupport())));
       expect(output.families.find((row) => row.family === "REP")?.submit).toBe("refused");
-      expect(output.families.find((row) => row.family === "MR")?.submit).toBe("unverified");
+      expect(output.families.find((row) => row.family === "MR")?.submit).toBe("allowed");
     } finally {
       log.mockRestore();
     }

@@ -514,7 +514,7 @@ for (const file of ["invoice.json","invoice.xml"]) {
   assert.equal(JSON.parse(output).valid,true);
 }
 execFileSync(process.execPath,[cli,"submit","invoice.json","--dry-run","--json"],{timeout:15000});
-{const support=JSON.parse(execFileSync(process.execPath,[cli,"support","--json"],{encoding:"utf8",timeout:15000}));assert.equal(support.families.find(row=>row.family==="REP").submit,"refused");assert.equal(support.families.find(row=>row.family==="MR").submit,"unverified");}
+{const support=JSON.parse(execFileSync(process.execPath,[cli,"support","--json"],{encoding:"utf8",timeout:15000}));assert.equal(support.families.find(row=>row.family==="REP").submit,"refused");assert.equal(support.families.find(row=>row.family==="MR").submit,"allowed");}
 const invalidHistory=spawnSync(process.execPath,[cli,"list","--fechaDesde","2026-01-01","--json"],{encoding:"utf8",timeout:15000});
 assert.equal(invalidHistory.status,1);assert.match(JSON.parse(invalidHistory.stdout).error,/Unsupported history option/);
 const transport=new StdioClientTransport({command:process.execPath,args:["./node_modules/@dojocoding/hacienda-mcp/dist/cli.js"],stderr:"pipe"});
