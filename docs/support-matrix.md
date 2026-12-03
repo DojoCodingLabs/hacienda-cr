@@ -43,8 +43,8 @@ acceptance does not establish production acceptance.
    accepted in one exploratory sandbox run outside the SDK's gated API
    ([wire format](#mensajereceptor-wire-format-exploratory-sandbox-run-2026-12-03)).
    On 2026-12-03 the SDK's own transport (`submitAndWait` with
-   `consecutivoReceptor`, through the sandbox runner) was accepted for mensaje 1
-   and mensaje 3. Mensaje 2 and production behavior are not proven.
+   `consecutivoReceptor`, through the sandbox runner) was accepted for mensaje 1,
+   2 and 3. Production behavior is not proven.
 6. Total NC and ND accepted on 2026-12-02, partial NC on 2026-12-03, through
    `scripts/validate-sdk-sandbox.mjs` with private evidence bundles (see
    [sandbox evidence](#sandbox-evidence-2026-12-02) and the
