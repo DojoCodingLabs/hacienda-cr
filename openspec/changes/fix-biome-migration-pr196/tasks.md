@@ -28,7 +28,7 @@
 
 - [x] 5.1 Ejecutar `pnpm verify` completo en local (incluye format, lint, typecheck, build, tests, `spec:verify`, `spec:generate` y freshness de `codes.json`) y verificar salida 0.
 - [x] 5.2 Pushear la rama **sin** el commit `872f89b`: usar `git rebase --onto d783865 872f89b` para descartar el commit de archivo local (o crear una rama nueva desde `d783865` y re-aplicar los fixes), manteniendo `d783865` + fixes; verificar que `gh pr diff 196 --name-only` no incluye `openspec/changes/archive/2026-11-23-modularize-pr-132` ni `2026-12-03-sync-stack-and-modularize-pr123`.
-- [ ] 5.3 Confirmar que los checks `ci` y `packages` (Node 22/24) quedan verdes en GitHub Actions, responder/marcar como resueltos los comentarios del review y actualizar el body del PR con la evidencia; solicitar re-review.
+- [x] 5.3 Confirmar que los checks `ci` y `packages` (Node 22/24) quedan verdes en GitHub Actions, responder/marcar como resueltos los comentarios del review y actualizar el body del PR con la evidencia; solicitar re-review.
 
 ## 6. Guardia anti-regresión y cierre del change
 
