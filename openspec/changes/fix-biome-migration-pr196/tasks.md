@@ -27,13 +27,13 @@
 ## 5. Integración y estado del PR
 
 - [x] 5.1 Ejecutar `pnpm verify` completo en local (incluye format, lint, typecheck, build, tests, `spec:verify`, `spec:generate` y freshness de `codes.json`) y verificar salida 0.
-- [ ] 5.2 Pushear la rama **sin** el commit `872f89b`: usar `git rebase --onto d783865 872f89b` para descartar el commit de archivo local (o crear una rama nueva desde `d783865` y re-aplicar los fixes), manteniendo `d783865` + fixes; verificar que `gh pr diff 196 --name-only` no incluye `openspec/changes/archive/2026-11-23-modularize-pr-132` ni `2026-12-03-sync-stack-and-modularize-pr123`.
+- [x] 5.2 Pushear la rama **sin** el commit `872f89b`: usar `git rebase --onto d783865 872f89b` para descartar el commit de archivo local (o crear una rama nueva desde `d783865` y re-aplicar los fixes), manteniendo `d783865` + fixes; verificar que `gh pr diff 196 --name-only` no incluye `openspec/changes/archive/2026-11-23-modularize-pr-132` ni `2026-12-03-sync-stack-and-modularize-pr123`.
 - [ ] 5.3 Confirmar que los checks `ci` y `packages` (Node 22/24) quedan verdes en GitHub Actions, responder/marcar como resueltos los comentarios del review y actualizar el body del PR con la evidencia; solicitar re-review.
 
 ## 6. Guardia anti-regresión y cierre del change
 
 - [x] 6.1 Añadir una guardia anti-regresión (check en `pnpm verify` o en el job `ci`) que verifique que los 5 archivos (`ci.yml`, `pnpm-workspace.yaml`, `AGENTS.md`, `CONTRIBUTING.md`, `docs/forge-reachability-audit.md`) solo difieren de `origin/main` en la allowlist definida en design D1; verificar que el check pasa y que falla si se introduce un hunk ajeno.
-- [ ] 6.2 Correr `openspec validate fix-biome-migration-pr196 --strict` y commitear los artefactos de este change (`openspec/changes/fix-biome-migration-pr196/`) junto con los fixes del PR (o en un commit separado, según decida el reviewer); verificar que `openspec status --change fix-biome-migration-pr196` muestra 3/3 artefactos completos.
+- [x] 6.2 Correr `openspec validate fix-biome-migration-pr196 --strict` y commitear los artefactos de este change (`openspec/changes/fix-biome-migration-pr196/`) junto con los fixes del PR (o en un commit separado, según decida el reviewer); verificar que `openspec status --change fix-biome-migration-pr196` muestra 3/3 artefactos completos.
 
 ## Workflow follow-up
 
