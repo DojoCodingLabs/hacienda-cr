@@ -277,8 +277,10 @@ function buildExportacion(rawLines: RawLine[], medios: number) {
     "totalNoSujeto",
     "totalImpAsumEmisorFabrica",
     "totalIVADevuelto",
-  ])
+  ]) {
+    // biome-ignore lint/nursery/noDynamicDelete: el resumen es `any` y las claves se filtran por nombre (fixture)
     delete resumen[k];
+  }
   const doc: any = {
     ...commonDoc(items, resumen, identity(FECHA_EXPORTACION, "09", 1), FECHA_EXPORTACION),
     receptor: {
@@ -303,7 +305,9 @@ function buildRecibo(rawLines: RawLine[], medios: number) {
     "codigoTipoMoneda",
   ]);
   for (const k of Object.keys(resumen)) {
-    if (!keep.has(k)) delete resumen[k];
+    if (!keep.has(k))
+      // biome-ignore lint/nursery/noDynamicDelete: filtra claves derivadas del resumen (fixture)
+      delete resumen[k];
   }
   const doc: any = {
     ...commonDoc(items, resumen, identity(FECHA_RECIBO, "10", 1), FECHA_RECIBO),

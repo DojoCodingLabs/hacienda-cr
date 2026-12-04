@@ -1,0 +1,88 @@
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 6ae9be1..4864aa7 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -2,10 +2,10 @@ name: CI
+ 
+ on:
+   push:
+-    branches: [main]
++    branches: [ main ]
+   pull_request:
+     # Every PR gets CI, including stacked PRs whose base is another branch.
+-    types: [opened, synchronize, reopened, edited, ready_for_review]
++    types: [ opened, synchronize, reopened, edited, ready_for_review ]
+ 
+ concurrency:
+   group: ${{ github.workflow }}-${{ github.ref }}
+@@ -45,6 +45,12 @@ jobs:
+       - name: Audit production dependencies (fail on high/critical)
+         run: pnpm audit --prod --audit-level high
+ 
++      - name: Fetch main for anti-regression baseline
++        run: git fetch origin main --depth=1
++
++      - name: Anti-regression guard (protected files vs main)
++        run: node scripts/check-protected-files.mjs
++
+   packages:
+     name: Packed ESM & MCP (Node ${{ matrix.node }})
+     runs-on: ubuntu-latest
+@@ -52,7 +58,7 @@ jobs:
+     strategy:
+       fail-fast: false
+       matrix:
+-        node: [22, 24]
++        node: [ 22, 24 ]
+     steps:
+       - uses: actions/checkout@v7
+       - uses: pnpm/action-setup@v6
+diff --git a/AGENTS.md b/AGENTS.md
+index 849e97e..b6100fe 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -31,6 +31,10 @@ and explicitly disables live credential tests. See [testing](docs/testing.md)
+ for focused commands and prerequisites. Workspace imports resolve built outputs;
+ rebuild dependencies before running package tests directly.
+ 
++Lint and formatting use [Biome](https://biomejs.dev): `pnpm lint` runs the
++workspace lint (`biome check` per package) and `pnpm format` checks formatting
++(`biome format`); pre-commit formatting runs `biome format --write`.
++
+ Inspect `git status` before editing. Preserve existing changes and untracked
+ files; isolate work in a separate checkout when necessary. Do not reset, stash,
+ commit, or format unrelated work. Stage only files belonging to the task.
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index 36af3d0..45100b5 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -19,6 +19,9 @@ system xmllint. Verification fails clearly when the conformance tool is absent.
+ regressions and installed tarballs. It disables live credential tests even if
+ credentials are present in your shell. No real Hacienda documents are submitted.
+ 
++Lint and formatting use [Biome](https://biomejs.dev) (`biome check`/`biome format`);
++`pnpm format` checks formatting and `pnpm lint` runs the workspace lint.
++
+ See [the pnpm 12 verification checkpoint](docs/pnpm12-upgrade-verification.md) for the unchanged application graph, dependency-build approval and current local evidence.
+ 
+ ## Repository guidance
+diff --git a/docs/forge-reachability-audit.md b/docs/forge-reachability-audit.md
+index a035733..54090d7 100644
+--- a/docs/forge-reachability-audit.md
++++ b/docs/forge-reachability-audit.md
+@@ -143,13 +143,13 @@ pnpm install --frozen-lockfile
+ pnpm --filter @dojocoding/hacienda-shared build
+ pnpm --filter @dojocoding/hacienda-sdk test src/signing/response-verifier-adversarial.spec.ts src/signing/response-verifier.spec.ts src/signing/security.spec.ts src/signing/p12-loader.spec.ts src/signing/signer.spec.ts
+ pnpm --filter @dojocoding/hacienda-sdk typecheck
+-pnpm exec eslint packages/sdk/src/signing/response-verifier-adversarial.spec.ts
++pnpm exec biome lint packages/sdk/src/signing/response-verifier-adversarial.spec.ts
+ npm view node-forge version dist.integrity --json
+ pnpm audit --prod --json
+ ```
+ 
+ The five focused signing/response files pass **40/40 tests**, including both
+-nested-DER variants in the new test. SDK type checking and scoped ESLint pass.
++nested-DER variants in the new test. SDK type checking and scoped Biome lint pass.
+ The production audit exits 1 with exactly one high finding (this Forge advisory);
+ no critical, moderate, low or informational runtime finding is reported.
+ 

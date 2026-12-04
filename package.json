@@ -38,7 +38,8 @@
     "release:publish": "node scripts/release.mjs publish",
     "test:sandbox": "node scripts/sandbox-lifecycle.mjs",
     "codes:extract": "node scripts/codes-extract/extract.mjs",
-    "spec:generate": "node scripts/codes-generate/generate.mjs"
+    "spec:generate": "node scripts/codes-generate/generate.mjs",
+    "test:protected": "node scripts/check-protected-files.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

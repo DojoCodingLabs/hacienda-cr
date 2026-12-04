@@ -58,6 +58,7 @@
         "noUnreachableSuper": "error",
         "noUnsafeFinally": "error",
         "noUnsafeOptionalChaining": "error",
+        "noUnusedImports": "error",
         "noUnusedLabels": "error",
         "noUnusedVariables": {
           "level": "error",
@@ -82,10 +83,12 @@
         "useConsistentArrayType": "error",
         "useConsistentTypeDefinitions": "error",
         "useForOf": "error",
+        "useImportType": "error",
         "useLiteralEnumMembers": "error",
         "useShorthandFunctionType": "error",
         "useUnifiedTypeSignatures": "error"
       },
+      "nursery": { "noDynamicDelete": "error" },
       "suspicious": {
         "noAsyncPromiseExecutor": "error",
         "noCatchAssign": "error",
@@ -118,7 +121,7 @@
         "noSparseArray": "error",
         "noUnsafeDeclarationMerging": "error",
         "noUnsafeNegation": "error",
-        "noUnusedExpressions": "off",
+        "noUnusedExpressions": "error",
         "noUselessRegexBackrefs": "error",
         "noWith": "error",
         "useAdjacentOverloadSignatures": "error",

@@ -6,7 +6,6 @@ on:
   pull_request:
     # Every PR gets CI, including stacked PRs whose base is another branch.
     types: [ opened, synchronize, reopened, edited, ready_for_review ]
-    branches: [ main ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -45,6 +44,12 @@ jobs:
 
       - name: Audit production dependencies (fail on high/critical)
         run: pnpm audit --prod --audit-level high
+
+      - name: Fetch main for anti-regression baseline
+        run: git fetch origin main --depth=1
+
+      - name: Anti-regression guard (protected files vs main)
+        run: node scripts/check-protected-files.mjs
 
   packages:
     name: Packed ESM & MCP (Node ${{ matrix.node }})

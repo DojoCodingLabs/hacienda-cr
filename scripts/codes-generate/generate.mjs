@@ -23,17 +23,18 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TABLE_MAP } from "./table-map.mjs";
+import { runBiome } from "../lib/biome-bin.mjs";
 
 const root = join(import.meta.dirname, "../..");
 
 // R6: formatear con Biome CLI (`biome format --stdin-file-path`). La CLI
 // resuelve `biome.json` desde el repo; el wrapper lanza antes de escribir si
 // el proceso falla (status !== 0), capturando stderr.
-// Se usa la ruta absoluta del binario (node_modules/.bin) porque estos scripts
-// pueden ejecutarse fuera del PATH de pnpm (p.ej. `node --test` directo).
-const biomeBin = join(root, "node_modules/.bin/biome");
+// Se invoca el entry JS del paquete con `process.execPath` (ver
+// `scripts/lib/biome-bin.mjs`); estos scripts pueden ejecutarse fuera del PATH
+// de pnpm (p.ej. `node --test` directo) y en Windows sin shim de shell.
 function formatWithBiome(source, filepath) {
-  const result = spawnSync(biomeBin, ["format", "--stdin-file-path=" + filepath], {
+  const result = runBiome(["format", "--stdin-file-path=" + filepath], {
     input: source,
     encoding: "utf8",
   });

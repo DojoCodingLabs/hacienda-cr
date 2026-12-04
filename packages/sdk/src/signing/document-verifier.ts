@@ -16,7 +16,7 @@
  *
  * @module signing/document-verifier
  */
-import { type Element } from "@xmldom/xmldom";
+import type { Element } from "@xmldom/xmldom";
 import { XMLValidator } from "fast-xml-parser";
 import {
   XADES_POLICY_HASH,

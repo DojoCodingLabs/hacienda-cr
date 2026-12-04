@@ -20,6 +20,7 @@ import { parseAnexos, parseMoneda } from "./lib/aux-pdf.mjs";
 import { readXlsx } from "./lib/aux-xlsx.mjs";
 import { scanXsd } from "./lib/scan.mjs";
 import { mergeTables, renderCodesJson } from "./lib/render.mjs";
+import { runBiome } from "../lib/biome-bin.mjs";
 
 const extract = resolve(import.meta.dirname, "extract.mjs");
 const repoRoot = resolve(import.meta.dirname, "..", "..");
@@ -967,9 +968,8 @@ function copyRealSet(schemasDir) {
 // --stdin-file-path` (la CLI resuelve `biome.json` desde el repo; el wrapper
 // lanza si Biome falla) a ambos lados y se compara después byte a byte; la
 // deriva de formato pura la cubre `pnpm format`, que `verify` ya ejecuta.
-const biomeBin = join(repoRoot, "node_modules/.bin/biome");
 function normalizeWithBiome(source, filepath) {
-  const run = spawnSync(biomeBin, ["format", "--stdin-file-path=" + filepath], {
+  const run = runBiome(["format", "--stdin-file-path=" + filepath], {
     input: source,
     encoding: "utf8",
   });
