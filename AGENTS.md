@@ -31,6 +31,10 @@ and explicitly disables live credential tests. See [testing](docs/testing.md)
 for focused commands and prerequisites. Workspace imports resolve built outputs;
 rebuild dependencies before running package tests directly.
 
+Lint and formatting use [Biome](https://biomejs.dev): `pnpm lint` runs the
+workspace lint (`biome check` per package) and `pnpm format` checks formatting
+(`biome format`); pre-commit formatting runs `biome format --write`.
+
 Inspect `git status` before editing. Preserve existing changes and untracked
 files; isolate work in a separate checkout when necessary. Do not reset, stash,
 commit, or format unrelated work. Stage only files belonging to the task.

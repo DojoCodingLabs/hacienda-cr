@@ -46,7 +46,8 @@ const SPECIFIC_BASE_CODES = new Set(["02", "04", "05"]);
 
 export type DecimalLineSource = DecimalLineInput | DecimalLineWithTariffInput;
 export type DecimalCalculatedLine =
-  ReturnType<typeof calculateDecimalLineItemTotals> | ReturnType<typeof calculateDecimalRepLine>;
+  | ReturnType<typeof calculateDecimalLineItemTotals>
+  | ReturnType<typeof calculateDecimalRepLine>;
 
 interface SummaryLine {
   montoTotal: string;
@@ -476,7 +477,8 @@ export function calculateDecimalInvoiceSummary(
     totalVentaNeta: money(totalVentaNeta),
     totalDesgloseImpuesto: [...desglose.values()].map((entry) => ({
       codigo: entry.codigo as DecimalSummary["totalDesgloseImpuesto"] extends
-        (infer T)[] | undefined
+        | (infer T)[]
+        | undefined
         ? T extends { codigo: infer C }
           ? C
           : never

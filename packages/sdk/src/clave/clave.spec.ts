@@ -226,14 +226,14 @@ describe("buildClave", () => {
 
   it("should reject an invalid document type", () => {
     expect(() =>
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // biome-ignore lint/suspicious/noExplicitAny: fixture inválida
       buildClave(validInput({ documentType: "99" as any })),
     ).toThrow();
   });
 
   it("should reject an invalid situation code", () => {
     expect(() =>
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // biome-ignore lint/suspicious/noExplicitAny: fixture inválida
       buildClave(validInput({ situation: "9" as any })),
     ).toThrow();
   });

@@ -119,9 +119,10 @@ describe("MCP Server", () => {
       expect(toolNames).toContain("create_invoice_exact");
       const createInvoice = tools.find((tool) => tool.name === "create_invoice");
       expect(createInvoice?.inputSchema.required).toContain("proveedorSistemas");
-      const provider = (
-        createInvoice?.inputSchema.properties as Record<string, { description?: string }>
-      ).proveedorSistemas;
+      const inputProperties = createInvoice?.inputSchema?.properties as
+        | Record<string, { description?: string }>
+        | undefined;
+      const provider = inputProperties?.proveedorSistemas;
       // The Anexo asks for the software provider's ID, which may be an
       // alphanumeric cédula jurídica; the text must not say "number" only.
       expect(provider?.description).toMatch(/invoicing-system provider/);
@@ -578,9 +579,10 @@ describe("MCP Server", () => {
       it("advertises roundingMode with the legacy default", async () => {
         const { tools } = await client.listTools();
         const createInvoice = tools.find((tool) => tool.name === "create_invoice");
-        const property = (
-          createInvoice?.inputSchema.properties as Record<string, { enum?: string[] }>
-        ).roundingMode;
+        const inputProperties = createInvoice?.inputSchema?.properties as
+          | Record<string, { enum?: string[] }>
+          | undefined;
+        const property = inputProperties?.roundingMode;
         expect(property?.enum).toEqual(["legacy-tofixed", "half-up"]);
         expect(createInvoice?.inputSchema.required ?? []).not.toContain("roundingMode");
       });

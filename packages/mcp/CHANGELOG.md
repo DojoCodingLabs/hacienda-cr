@@ -15,7 +15,6 @@
 ### Patch Changes
 
 - 5b9a15f: MensajeReceptor (MR) transport (roadmap P1-1). MR is no longer refused. It is submittable with the new `SubmissionRequest.consecutivoReceptor` and tracked by the composite key `{clave}-{consecutivoReceptor}`. This follows the wire format an exploratory sandbox run observed on 2026-12-03.
-
   - The SDK checks MR requests against the MR XML before any persistence or network access. `consecutivoReceptor` must be 20 digits, have a 05/06/07 type matching `Mensaje`, and equal `NumeroConsecutivoReceptor`. `clave` must be the original document's clave. The POST `emisor` must be the original issuer and `receptor` the sender. An MR without the consecutive, or a consecutive on any other document, throws `ValidationError`. REP stays refused.
   - `buildSubmissionRequest` builds an MR request from the XML: original `Clave`, `FechaEmisionDoc`, `NumeroCedulaEmisor` as `emisor`, `NumeroCedulaReceptor` as `receptor` and `consecutivoReceptor`. The MR XML has no identification types, so the new `options.identificationTypes` is required for an MR and never inferred. The new `options.consecutivoReceptor` optionally binds the expected consecutive. Both options are refused for other families.
   - `getStatus` and `reconcileByClave` accept `{ consecutivoReceptor }`. They query `GET /recepcion/{clave}-{consecutivoReceptor}` and require that composite in the response. `submitAndWait` polls only the composite. An HTTP 400 POST triggers one status query on it, never a re-POST. The original document's status is never used as the MR outcome. `not_found` stays inconclusive.
@@ -48,7 +47,6 @@
   p. 42 (Monto) "se obtiene de la multiplicación del factor por el subtotal".
   The 2024 and 2026 v4.4 XSDs declare `Tarifa` and `FactorCalculoIVA`
   `minOccurs="0"`, factor `totalDigits 5`, `fractionDigits 4`.
-
   - Legacy Number (`calculateTaxAmount`, `calculateLineItemTotals`,
     `createLegacyCalculator` in both rounding modes): `LineItemTaxInput` gains
     `factorCalculoIVA`. Code 08 is taxed on the subtotal (not the base
@@ -68,14 +66,12 @@
     08 are rejected by the calculators, the exact schema and the validator.
 
 - 1560046: Add an opt-in decimal HALF_UP rounding mode for the legacy Number calculators. The default stays `"legacy-tofixed"`, so existing output is byte-identical.
-
   - SDK: `createLegacyCalculator({ roundingMode })` returns `round5`, `calculateTaxAmount`, `calculateLineItemTotals` and `calculateInvoiceSummary` bound to `"legacy-tofixed"` (default, `Number.toFixed(5)`) or `"half-up"` (Anexos y Estructuras v4.4, p. 13-14). New exports: `round5HalfUp`, `LEGACY_ROUNDING_MODES`, `DEFAULT_LEGACY_ROUNDING_MODE` and the `LegacyRoundingMode`, `LegacyCalculationOptions` and `LegacyCalculator` types. The standalone functions keep their signatures and bytes.
   - `"half-up"` changes only exact sixth-decimal halves, for example `0.999 × 1802.455` (`1800.65254` → `1800.65255`), 13% IVA on `80074.1975` (`10409.64567` → `10409.64568`) and `20.203515` (`20.20351` → `20.20352`). It throws `MonetaryValueError` for `NaN`/`±Infinity`; `"legacy-tofixed"` still passes them through.
   - MCP: `create_invoice` accepts `roundingMode` (default `"legacy-tofixed"`).
   - The exact `calculateDecimal*` path already rounds HALF_UP and remains the recommended path. `"legacy-tofixed"` may stop being the default only in a future major (1.0). See MIGRATION.md.
 
 - 3c60672: Refuse REP and MensajeReceptor submission and publish a per-family support matrix.
-
   - `submitDocument()` and `submitAndWait()` now throw `UnsupportedDocumentFamilyError`
     (code `UNSUPPORTED_FAMILY`, with `family`, `reason` and `docsUrl`) for a
     `ReciboElectronicoPago` or `MensajeReceptor` document, or for a request carrying
@@ -104,7 +100,6 @@
 ### Patch Changes
 
 - ea02791: Declare `2026/v4.4` as the current schema set and stop defaulting `ProveedorSistemas` silently.
-
   - The vendored schema manifest now declares `currentSet: "2026/v4.4"`, the April 2026 revision of Anexos y Estructuras v4.4 that is mandatory since 2026-11-01 (Hacienda communication `ActualizacionAnexosyEstructurasVersion4.4CEv2.pdf`). `2024/v4.4` stays as the previous set. The SDK already embedded the 2026 XSDs, so runtime validation does not change.
   - SDK: config profiles accept an optional `provider_id` (9–20 letters or digits), the identification of the invoicing-system provider emitted as `ProveedorSistemas`.
   - CLI: `hacienda auth login --provider-id <id>` stores it (re-running login keeps it), `hacienda auth status` shows it, and `hacienda draft --profile <name>` uses it. Without `provider_id`, drafts keep the issuer's identification and print a warning (also returned as `warnings` with `--json`): per the Anexo, that value is correct only for a self-developed or custom-built system. Blank templates use the `<<SYSTEM_PROVIDER_ID>>` placeholder. `hacienda status` explains the clave format correctly (letters allowed only in the taxpayer ID segment).
@@ -144,7 +139,6 @@
   `tenantId` is not part of any sequence key.
 
 - 39dfb47: Raise dependency floors past published security advisories.
-
   - `node-forge` `^1.4.4` (SDK optional peer, CLI dependency). Forge 1.4.1–1.4.4
     fix the advisories reported against 1.4.0–1.4.2, including GHSA-jc66-7q78-782g
     (PKCS#12 MAC forgery and constant-key PBE with a zero iteration count, which is

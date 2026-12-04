@@ -14,13 +14,13 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import ExcelJS from "exceljs";
-import { format, resolveConfig } from "prettier";
 import { extractCodes } from "./extract.mjs";
 import { buildAuxTables, mergeAuxiliary } from "./lib/aux-merge.mjs";
 import { parseAnexos, parseMoneda } from "./lib/aux-pdf.mjs";
 import { readXlsx } from "./lib/aux-xlsx.mjs";
 import { scanXsd } from "./lib/scan.mjs";
 import { mergeTables, renderCodesJson } from "./lib/render.mjs";
+import { runBiome } from "../lib/biome-bin.mjs";
 
 const extract = resolve(import.meta.dirname, "extract.mjs");
 const repoRoot = resolve(import.meta.dirname, "..", "..");
@@ -964,21 +964,34 @@ function copyRealSet(schemasDir) {
 // que impide que el artefacto commiteado quede obsoleto en silencio.
 //
 // El artefacto commiteado no es texto crudo del extractor: el hook de commit lo
-// pasa por prettier, que inlinea los arrays cortos. Se normaliza con `.prettierrc`
-// a ambos lados y se compara después byte a byte; la deriva de formato pura la
-// cubre `prettier --check`, que `verify` ya ejecuta.
+// pasa por Biome, que inlinea los arrays cortos. Se normaliza con `biome format
+// --stdin-file-path` (la CLI resuelve `biome.json` desde el repo; el wrapper
+// lanza si Biome falla) a ambos lados y se compara después byte a byte; la
+// deriva de formato pura la cubre `pnpm format`, que `verify` ya ejecuta.
+function normalizeWithBiome(source, filepath) {
+  const run = runBiome(["format", "--stdin-file-path=" + filepath], {
+    input: source,
+    encoding: "utf8",
+  });
+  if (run.status !== 0) {
+    const stderr = (run.stderr || "").trim();
+    throw new Error(
+      `biome format falló para ${filepath} (status ${run.status})${stderr ? `: ${stderr}` : ""}`,
+    );
+  }
+  return run.stdout;
+}
 test("freshness: committed codes.json matches a fresh regeneration", async () => {
   const committedPath = join(realSchemasDir, "codes.json");
-  const prettierConfig = (await resolveConfig(committedPath)) ?? {};
-  const normalize = (source) => format(source, { ...prettierConfig, parser: "json" });
-  const committed = await normalize(readFileSync(committedPath, "utf8"));
+  const normalize = (source) => normalizeWithBiome(source, committedPath);
+  const committed = normalize(readFileSync(committedPath, "utf8"));
   const work = mkdtempSync(join(tmpdir(), "codes-extract-freshness-"));
   try {
     const schemas = join(work, "schemas");
     copyRealSet(schemas);
     const run = spawnExtract(schemas);
     assert.equal(run.status, 0, run.stderr);
-    const fresh = await normalize(readFileSync(join(schemas, "codes.json"), "utf8"));
+    const fresh = normalize(readFileSync(join(schemas, "codes.json"), "utf8"));
     assert.equal(
       fresh,
       committed,

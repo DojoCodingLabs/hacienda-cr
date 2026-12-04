@@ -22,10 +22,30 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { format, resolveConfig } from "prettier";
 import { TABLE_MAP } from "./table-map.mjs";
+import { runBiome } from "../lib/biome-bin.mjs";
 
 const root = join(import.meta.dirname, "../..");
+
+// R6: formatear con Biome CLI (`biome format --stdin-file-path`). La CLI
+// resuelve `biome.json` desde el repo; el wrapper lanza antes de escribir si
+// el proceso falla (status !== 0), capturando stderr.
+// Se invoca el entry JS del paquete con `process.execPath` (ver
+// `scripts/lib/biome-bin.mjs`); estos scripts pueden ejecutarse fuera del PATH
+// de pnpm (p.ej. `node --test` directo) y en Windows sin shim de shell.
+function formatWithBiome(source, filepath) {
+  const result = runBiome(["format", "--stdin-file-path=" + filepath], {
+    input: source,
+    encoding: "utf8",
+  });
+  if (result.status !== 0) {
+    const stderr = (result.stderr || "").trim();
+    throw new Error(
+      `biome format falló para ${filepath} (status ${result.status})${stderr ? `: ${stderr}` : ""}`,
+    );
+  }
+  return result.stdout;
+}
 
 const HEADER =
   "// NO EDITAR — generado por `pnpm spec:generate` desde packages/sdk/schemas/codes.json" +
@@ -214,8 +234,7 @@ export async function generate({
   const formatted = new Map();
   for (const [file, source] of rendered) {
     const path = join(outDir, file);
-    const config = (await resolveConfig(path)) ?? {};
-    formatted.set(file, await format(source, { ...config, filepath: path }));
+    formatted.set(file, formatWithBiome(source, path));
   }
   mkdirSync(outDir, { recursive: true });
   for (const [file, source] of formatted) writeFileSync(join(outDir, file), source);

@@ -143,13 +143,13 @@ pnpm install --frozen-lockfile
 pnpm --filter @dojocoding/hacienda-shared build
 pnpm --filter @dojocoding/hacienda-sdk test src/signing/response-verifier-adversarial.spec.ts src/signing/response-verifier.spec.ts src/signing/security.spec.ts src/signing/p12-loader.spec.ts src/signing/signer.spec.ts
 pnpm --filter @dojocoding/hacienda-sdk typecheck
-pnpm exec eslint packages/sdk/src/signing/response-verifier-adversarial.spec.ts
+pnpm exec biome lint packages/sdk/src/signing/response-verifier-adversarial.spec.ts
 npm view node-forge version dist.integrity --json
 pnpm audit --prod --json
 ```
 
 The five focused signing/response files pass **40/40 tests**, including both
-nested-DER variants in the new test. SDK type checking and scoped ESLint pass.
+nested-DER variants in the new test. SDK type checking and scoped Biome lint pass.
 The production audit exits 1 with exactly one high finding (this Forge advisory);
 no critical, moderate, low or informational runtime finding is reported.
 
