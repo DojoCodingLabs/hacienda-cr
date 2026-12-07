@@ -14,7 +14,6 @@
 ### Minor Changes
 
 - b579ad8: Add `buildSubmissionRequest(signedXml, options?)`, which derives the POST /recepcion payload from the signed document itself: `clave` and `fecha` from the XML `Clave` and `FechaEmision`, `emisor` from the XML `Emisor/Identificacion`, `receptor` from the XML `Receptor/Identificacion` when present, and `comprobanteXml` as the Base64 of the signed bytes, unchanged.
-
   - One rule for every submittable family, FEC included: for an FEC the XML Emisor (supplier) is the POST `emisor` and the XML Receptor (buyer) the POST `receptor`. Hacienda's sandbox accepted an FEC with this mapping and with the reverse one on 2026-12-03; production behavior is not proven.
   - REP and MensajeReceptor are refused with `UnsupportedDocumentFamilyError`.
   - `options.clave` must equal the XML `Clave`, and the clave document type must match the root element; otherwise a `ValidationError` is thrown.
@@ -23,7 +22,6 @@
   - `hacienda submit` builds its request with the helper. A foreign receptor whose identification is longer than 12 characters is now left out of the POST instead of being sent over the documented limit.
 
 - 5b9a15f: MensajeReceptor (MR) transport (roadmap P1-1). MR is no longer refused. It is submittable with the new `SubmissionRequest.consecutivoReceptor` and tracked by the composite key `{clave}-{consecutivoReceptor}`. This follows the wire format an exploratory sandbox run observed on 2026-12-03.
-
   - The SDK checks MR requests against the MR XML before any persistence or network access. `consecutivoReceptor` must be 20 digits, have a 05/06/07 type matching `Mensaje`, and equal `NumeroConsecutivoReceptor`. `clave` must be the original document's clave. The POST `emisor` must be the original issuer and `receptor` the sender. An MR without the consecutive, or a consecutive on any other document, throws `ValidationError`. REP stays refused.
   - `buildSubmissionRequest` builds an MR request from the XML: original `Clave`, `FechaEmisionDoc`, `NumeroCedulaEmisor` as `emisor`, `NumeroCedulaReceptor` as `receptor` and `consecutivoReceptor`. The MR XML has no identification types, so the new `options.identificationTypes` is required for an MR and never inferred. The new `options.consecutivoReceptor` optionally binds the expected consecutive. Both options are refused for other families.
   - `getStatus` and `reconcileByClave` accept `{ consecutivoReceptor }`. They query `GET /recepcion/{clave}-{consecutivoReceptor}` and require that composite in the response. `submitAndWait` polls only the composite. An HTTP 400 POST triggers one status query on it, never a re-POST. The original document's status is never used as the MR outcome. `not_found` stays inconclusive.
@@ -37,7 +35,6 @@
 - 66666af: Accept the CIIU4 activity-code format `####.#` everywhere an economic activity code is taken.
 
   The Registro Único Tributario now issues codes such as `6209.0`. In a live sandbox run on 2026-12-02, Hacienda rejected the six-digit form `620900` with -408 (FE emisor) and -411 (FEC receptor) for a taxpayer registered under `6209.0`, and accepted `6209.0`. FE and the decimal documents already accepted both forms. The exact FEC (`codigoActividadEmisor`, `codigoActividadReceptor`), the exact recipient message and the decimal recipient message accepted only six digits, so an FEC for such a buyer could not be built.
-
   - New `CodigoActividadSchema` (shared): six digits or `####.#`. All five activity fields now use it.
   - No previously accepted input is rejected.
 
@@ -63,7 +60,6 @@
   p. 42 (Monto) "se obtiene de la multiplicación del factor por el subtotal".
   The 2024 and 2026 v4.4 XSDs declare `Tarifa` and `FactorCalculoIVA`
   `minOccurs="0"`, factor `totalDigits 5`, `fractionDigits 4`.
-
   - Legacy Number (`calculateTaxAmount`, `calculateLineItemTotals`,
     `createLegacyCalculator` in both rounding modes): `LineItemTaxInput` gains
     `factorCalculoIVA`. Code 08 is taxed on the subtotal (not the base
@@ -83,35 +79,30 @@
     08 are rejected by the calculators, the exact schema and the validator.
 
 - 1560046: Add an opt-in decimal HALF_UP rounding mode for the legacy Number calculators. The default stays `"legacy-tofixed"`, so existing output is byte-identical.
-
   - SDK: `createLegacyCalculator({ roundingMode })` returns `round5`, `calculateTaxAmount`, `calculateLineItemTotals` and `calculateInvoiceSummary` bound to `"legacy-tofixed"` (default, `Number.toFixed(5)`) or `"half-up"` (Anexos y Estructuras v4.4, p. 13-14). New exports: `round5HalfUp`, `LEGACY_ROUNDING_MODES`, `DEFAULT_LEGACY_ROUNDING_MODE` and the `LegacyRoundingMode`, `LegacyCalculationOptions` and `LegacyCalculator` types. The standalone functions keep their signatures and bytes.
   - `"half-up"` changes only exact sixth-decimal halves, for example `0.999 × 1802.455` (`1800.65254` → `1800.65255`), 13% IVA on `80074.1975` (`10409.64567` → `10409.64568`) and `20.203515` (`20.20351` → `20.20352`). It throws `MonetaryValueError` for `NaN`/`±Infinity`; `"legacy-tofixed"` still passes them through.
   - MCP: `create_invoice` accepts `roundingMode` (default `"legacy-tofixed"`).
   - The exact `calculateDecimal*` path already rounds HALF_UP and remains the recommended path. `"legacy-tofixed"` may stop being the default only in a future major (1.0). See MIGRATION.md.
 
 - ffa2193: `reconcileByClave` now marks `not_found` as inconclusive and recognizes the sandbox's "not received" answer.
-
   - `not_found` now carries `conclusive: false`, `httpStatus` (`404` or `400`), `evidence` (`"http_404"` or `"x_error_cause_not_received"`), `observedAt` and, when sent, `errorCause`. `kind` is unchanged, so existing `kind === "not_found"` checks keep working. The type pins `conclusive` to `false`: absence from the status endpoint never proves the POST did not arrive, and it does not permit a resubmit.
   - The sandbox answers an unknown clave with HTTP 400 and `X-Error-Cause: El comprobante [...] no ha sido recibido.` (docs/testing/sandbox-403-debug.md). That exact response now maps to `not_found` instead of `unknown`. Any other 400 stays `unknown`, including one with no header, other wording, or a header naming a different clave.
   - `submitAndWait` keeps polling through that same 400 until its deadline, the way it already handles a 404, instead of throwing it as if it were a rejection.
   - `ApiError` gains an optional `errorCause`: the redacted `X-Error-Cause` header, capped at 1024 characters.
 
 - ea02791: Declare `2026/v4.4` as the current schema set and stop defaulting `ProveedorSistemas` silently.
-
   - The vendored schema manifest now declares `currentSet: "2026/v4.4"`, the April 2026 revision of Anexos y Estructuras v4.4 that is mandatory since 2026-11-01 (Hacienda communication `ActualizacionAnexosyEstructurasVersion4.4CEv2.pdf`). `2024/v4.4` stays as the previous set. The SDK already embedded the 2026 XSDs, so runtime validation does not change.
   - SDK: config profiles accept an optional `provider_id` (9–20 letters or digits), the identification of the invoicing-system provider emitted as `ProveedorSistemas`.
   - CLI: `hacienda auth login --provider-id <id>` stores it (re-running login keeps it), `hacienda auth status` shows it, and `hacienda draft --profile <name>` uses it. Without `provider_id`, drafts keep the issuer's identification and print a warning (also returned as `warnings` with `--json`): per the Anexo, that value is correct only for a self-developed or custom-built system. Blank templates use the `<<SYSTEM_PROVIDER_ID>>` placeholder. `hacienda status` explains the clave format correctly (letters allowed only in the taxpayer ID segment).
   - MCP: `create_invoice` and `create_invoice_exact` accept an alphanumeric `proveedorSistemas` of 9–20 characters (previously 9–12 digits only), matching the Anexo's "Permite ingresar números y letras para personas jurídicas", and describe the field as the software provider's identification.
 
 - ffa2193: Add a submission-identity guard so a clave is never sent again with different signed bytes.
-
   - `submitDocument(http, request, { identityStore })` and `submitAndWait(..., { identityStore })` record `sha256(signed XML bytes)` for the clave before any network call. They throw `SubmissionIdentityError` (a `ValidationError`) with `reason: "DIFFERENT_BYTES"` when the clave is already bound to other bytes. They throw `reason: "ALREADY_ATTEMPTED"` when the same bytes were already attempted.
   - `retrySameBytes: true` is the explicit API for deliberately resending the SAME bytes after reconciling by clave. Different bytes are refused even with it. Passing it without an `identityStore` is rejected.
   - New exports: `SubmissionIdentityStore` (pluggable; `claim` must be atomic per clave), `FileSubmissionIdentityStore` and `createDefaultSubmissionIdentityStore(configDir)` (`<configDir>/submission-identity`; uses a process lock, mode 0600 and fsync with rename), `guardSubmissionIdentity`, `signedXmlSha256`, `SubmitDocumentOptions` and `ReconcileNotFound`.
   - The guard is opt-in, so calls without an `identityStore` behave as before. Persistent `submitAndWait` with a `DocumentStore` already binds bytes per clave. Changed bytes there now raise `SubmissionIdentityError` (`DIFFERENT_BYTES`) instead of a plain `Error`, with the same message prefix. That path rejects `retrySameBytes` because it never re-POSTs. An `identityStore` given alongside a `DocumentStore` is checked before the document leaves `FIRMADO`.
 
 - 3c60672: Refuse REP and MensajeReceptor submission and publish a per-family support matrix.
-
   - `submitDocument()` and `submitAndWait()` now throw `UnsupportedDocumentFamilyError`
     (code `UNSUPPORTED_FAMILY`, with `family`, `reason` and `docsUrl`) for a
     `ReciboElectronicoPago` or `MensajeReceptor` document, or for a request carrying
@@ -252,7 +243,6 @@
   document or allocates a consecutive.
 
 - 0b034cc: Refuerza la validación semántica de `InformacionReferencia` (Ítem 1 de `docs/testing/sdk-robustness-audit.md`):
-
   - `tipoDoc === "99"` requiere `tipoDocOtros` (y viceversa); `codigo === "99"` requiere `codigoOtros` (y viceversa).
   - `ReciboElectronicoPago` admite el motivo de referencia `"17"` (pago de comprobante); otros documentos lo rechazan.
   - La referencia del REP exacto exige `numero` (el XSD del REP exige `Numero`); `RepInformacionReferenciaSchema` y `DecimalRepReferenceSchema` se exportan.
@@ -334,7 +324,6 @@
   throwing. Otherwise the original 400 is thrown unchanged.
 
 - 39dfb47: Raise dependency floors past published security advisories.
-
   - `node-forge` `^1.4.4` (SDK optional peer, CLI dependency). Forge 1.4.1–1.4.4
     fix the advisories reported against 1.4.0–1.4.2, including GHSA-jc66-7q78-782g
     (PKCS#12 MAC forgery and constant-key PBE with a zero iteration count, which is

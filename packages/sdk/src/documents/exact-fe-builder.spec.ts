@@ -2,7 +2,9 @@ import { createTestP12 } from "../__fixtures__/signing.js";
 import { signXml } from "../signing/signer.js";
 import { validateDocumentXml } from "../xml/schema-validator.js";
 import { createHash } from "node:crypto";
-import retainedCreditFixture from "../__fixtures__/retained-fe-credit-080.json" with { type: "json" };
+import retainedCreditFixture from "../__fixtures__/retained-fe-credit-080.json" with {
+  type: "json",
+};
 import { execFileSync } from "node:child_process";
 import {
   FacturaElectronicaSchema,

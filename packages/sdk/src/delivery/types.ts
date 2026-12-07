@@ -8,7 +8,13 @@ export type DeliverySituation = "normal" | "contingencia" | "sin_internet";
 
 /** Estado de entrega de un comprobante. */
 export type DeliveryState =
-  "FIRMADO" | "PENDIENTE" | "ENVIADO" | "ACEPTADO" | "RECHAZADO" | "ALMACENADO" | "VENCIDO";
+  | "FIRMADO"
+  | "PENDIENTE"
+  | "ENVIADO"
+  | "ACEPTADO"
+  | "RECHAZADO"
+  | "ALMACENADO"
+  | "VENCIDO";
 
 /** Obligación asociada a cada situación. */
 export type Obligation =

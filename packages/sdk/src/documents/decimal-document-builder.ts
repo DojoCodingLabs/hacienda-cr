@@ -82,7 +82,9 @@ function xmlTax(tax: DecimalTaxCalculated): XmlImpuesto {
 }
 
 type AnyCalculatedLine =
-  DecimalLineCalculated | DecimalLineWithTariffCalculated | DecimalRepLineCalculated;
+  | DecimalLineCalculated
+  | DecimalLineWithTariffCalculated
+  | DecimalRepLineCalculated;
 
 function xmlLine(line: AnyCalculatedLine, variant: DocumentVariant): XmlLineaDetalle {
   return {

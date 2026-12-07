@@ -16,8 +16,8 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "lint": "turbo run lint",
-    "format": "prettier --check .",
-    "format:fix": "prettier --write .",
+    "format": "biome format .",
+    "format:fix": "biome format --write .",
     "typecheck": "turbo run typecheck",
     "clean": "turbo run clean",
     "changeset": "changeset",
@@ -41,24 +41,21 @@
     "spec:generate": "node scripts/codes-generate/generate.mjs"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@changesets/cli": "3.1.0",
-    "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.7",
     "@vitest/coverage-v8": "5.1.2",
-    "eslint": "^10.16.0",
     "exceljs": "^4.4.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
     "node-unrar-js": "^2.0.2",
-    "prettier": "^3.10.1",
     "tar": "^8.0.2",
     "tsup": "^9.0.0",
     "turbo": "^2.11.13",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.1"
   },
   "lint-staged": {
-    "*": "prettier --write --ignore-unknown"
+    "*": "biome format --write --no-errors-on-unmatched --files-ignore-unknown=true"
   }
 }

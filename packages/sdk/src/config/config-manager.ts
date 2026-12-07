@@ -225,7 +225,7 @@ export async function deleteProfile(
     return false;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+  // biome-ignore lint/nursery/noDynamicDelete: `configFile` es un record tipado y la clave viene validada
   delete configFile[profileName];
   await writeConfigFile(configFile, options.configDir);
   return true;

@@ -19,6 +19,9 @@ system xmllint. Verification fails clearly when the conformance tool is absent.
 regressions and installed tarballs. It disables live credential tests even if
 credentials are present in your shell. No real Hacienda documents are submitted.
 
+Lint and formatting use [Biome](https://biomejs.dev) (`biome check`/`biome format`);
+`pnpm format` checks formatting and `pnpm lint` runs the workspace lint.
+
 See [the pnpm 12 verification checkpoint](docs/pnpm12-upgrade-verification.md) for the unchanged application graph, dependency-build approval and current local evidence.
 
 ## Repository guidance

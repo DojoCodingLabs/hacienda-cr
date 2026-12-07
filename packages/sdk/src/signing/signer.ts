@@ -149,7 +149,7 @@ export async function signXml(xml: string, p12Buffer: Buffer, p12Pin: string): P
 
     // 8. Serialize back to string
     const serializer = new XMLSerializer();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- xadesjs returns a browser-style Document; xmldom expects its own Node type
+    // biome-ignore lint/suspicious/noExplicitAny: xadesjs returns a browser-style Document; xmldom expects its own Node type
     return serializer.serializeToString(xmlDoc as any);
   } catch (error) {
     if (error instanceof SigningError) {

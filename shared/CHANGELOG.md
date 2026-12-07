@@ -13,12 +13,10 @@
 - 66666af: Accept the CIIU4 activity-code format `####.#` everywhere an economic activity code is taken.
 
   The Registro Único Tributario now issues codes such as `6209.0`. In a live sandbox run on 2026-12-02, Hacienda rejected the six-digit form `620900` with -408 (FE emisor) and -411 (FEC receptor) for a taxpayer registered under `6209.0`, and accepted `6209.0`. FE and the decimal documents already accepted both forms. The exact FEC (`codigoActividadEmisor`, `codigoActividadReceptor`), the exact recipient message and the decimal recipient message accepted only six digits, so an FEC for such a buyer could not be built.
-
   - New `CodigoActividadSchema` (shared): six digits or `####.#`. All five activity fields now use it.
   - No previously accepted input is rejected.
 
 - 5b9a15f: MensajeReceptor (MR) transport (roadmap P1-1). MR is no longer refused. It is submittable with the new `SubmissionRequest.consecutivoReceptor` and tracked by the composite key `{clave}-{consecutivoReceptor}`. This follows the wire format an exploratory sandbox run observed on 2026-12-03.
-
   - The SDK checks MR requests against the MR XML before any persistence or network access. `consecutivoReceptor` must be 20 digits, have a 05/06/07 type matching `Mensaje`, and equal `NumeroConsecutivoReceptor`. `clave` must be the original document's clave. The POST `emisor` must be the original issuer and `receptor` the sender. An MR without the consecutive, or a consecutive on any other document, throws `ValidationError`. REP stays refused.
   - `buildSubmissionRequest` builds an MR request from the XML: original `Clave`, `FechaEmisionDoc`, `NumeroCedulaEmisor` as `emisor`, `NumeroCedulaReceptor` as `receptor` and `consecutivoReceptor`. The MR XML has no identification types, so the new `options.identificationTypes` is required for an MR and never inferred. The new `options.consecutivoReceptor` optionally binds the expected consecutive. Both options are refused for other families.
   - `getStatus` and `reconcileByClave` accept `{ consecutivoReceptor }`. They query `GET /recepcion/{clave}-{consecutivoReceptor}` and require that composite in the response. `submitAndWait` polls only the composite. An HTTP 400 POST triggers one status query on it, never a re-POST. The original document's status is never used as the MR outcome. `not_found` stays inconclusive.
@@ -44,7 +42,6 @@
   p. 42 (Monto) "se obtiene de la multiplicación del factor por el subtotal".
   The 2024 and 2026 v4.4 XSDs declare `Tarifa` and `FactorCalculoIVA`
   `minOccurs="0"`, factor `totalDigits 5`, `fractionDigits 4`.
-
   - Legacy Number (`calculateTaxAmount`, `calculateLineItemTotals`,
     `createLegacyCalculator` in both rounding modes): `LineItemTaxInput` gains
     `factorCalculoIVA`. Code 08 is taxed on the subtotal (not the base
@@ -132,7 +129,6 @@
   `ExactFeCalculatedSchema` decoder still reads historical zero allocations.
 
 - 0b034cc: Refuerza la validación semántica de `InformacionReferencia` (Ítem 1 de `docs/testing/sdk-robustness-audit.md`):
-
   - `tipoDoc === "99"` requiere `tipoDocOtros` (y viceversa); `codigo === "99"` requiere `codigoOtros` (y viceversa).
   - `ReciboElectronicoPago` admite el motivo de referencia `"17"` (pago de comprobante); otros documentos lo rechazan.
   - La referencia del REP exacto exige `numero` (el XSD del REP exige `Numero`); `RepInformacionReferenciaSchema` y `DecimalRepReferenceSchema` se exportan.
@@ -144,7 +140,6 @@
 ### Patch Changes
 
 - 39dfb47: Raise dependency floors past published security advisories.
-
   - `node-forge` `^1.4.4` (SDK optional peer, CLI dependency). Forge 1.4.1–1.4.4
     fix the advisories reported against 1.4.0–1.4.2, including GHSA-jc66-7q78-782g
     (PKCS#12 MAC forgery and constant-key PBE with a zero iteration count, which is

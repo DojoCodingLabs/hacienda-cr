@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+// biome-ignore-all lint/suspicious/noExplicitAny: migrado desde suppressión previa
 import { describe, it, expect } from "vitest";
 import { buildFacturaXml } from "./factura-builder.js";
 import { buildTiqueteXml } from "./tiquete-builder.js";

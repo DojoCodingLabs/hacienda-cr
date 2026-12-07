@@ -148,9 +148,7 @@ export function registerDraftInvoiceTool(server: McpServer): void {
           },
           ubicacion: {
             provincia: ProvinceCode.SAN_JOSE,
-            // eslint-disable-next-line no-restricted-syntax -- cantón/distrito no tienen constante: tablas gigantes sin pareja (fase futura)
             canton: "01",
-            // eslint-disable-next-line no-restricted-syntax -- ídem: plantilla, no un código con catálogo generado
             distrito: "01",
             otrasSenas: "<<COMPLETE_ISSUER_ADDRESS>>",
           },

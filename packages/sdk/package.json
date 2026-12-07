@@ -11,12 +11,7 @@
       "import": "./dist/index.js"
     }
   },
-  "files": [
-    "dist",
-    "examples",
-    "MIGRATION-v4.4.md",
-    "CHANGELOG.md"
-  ],
+  "files": ["dist", "examples", "MIGRATION-v4.4.md", "CHANGELOG.md"],
   "keywords": [
     "costa-rica",
     "hacienda",
@@ -28,7 +23,7 @@
     "build": "node ../../scripts/spec-verify.mjs && tsup",
     "prepublishOnly": "pnpm run build",
     "test": "vitest run",
-    "lint": "eslint src/",
+    "lint": "biome check src/",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.spec.json",
     "clean": "rm -rf dist",
     "test:watch": "vitest",
