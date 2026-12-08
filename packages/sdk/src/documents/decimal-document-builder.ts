@@ -155,14 +155,10 @@ function xmlSummary(summary: DecimalSummary, variant: DocumentVariant): XmlResum
     ...(variant.cuerpoCompleto && summary.totalServExentos !== undefined
       ? { totalServExentos: xmlMoney(summary.totalServExentos) }
       : {}),
-    ...(variant.cuerpoCompleto &&
-    !variant.lineaConPartidaArancelaria &&
-    summary.totalServExonerado !== undefined
+    ...(variant.resumenConExoneradoYNoSujeto && summary.totalServExonerado !== undefined
       ? { totalServExonerado: xmlMoney(summary.totalServExonerado) }
       : {}),
-    ...(variant.cuerpoCompleto &&
-    !variant.lineaConPartidaArancelaria &&
-    summary.totalServNoSujeto !== undefined
+    ...(variant.resumenConExoneradoYNoSujeto && summary.totalServNoSujeto !== undefined
       ? { totalServNoSujeto: xmlMoney(summary.totalServNoSujeto) }
       : {}),
     ...(variant.cuerpoCompleto && summary.totalMercanciasGravadas !== undefined
@@ -171,14 +167,10 @@ function xmlSummary(summary: DecimalSummary, variant: DocumentVariant): XmlResum
     ...(variant.cuerpoCompleto && summary.totalMercanciasExentas !== undefined
       ? { totalMercanciasExentas: xmlMoney(summary.totalMercanciasExentas) }
       : {}),
-    ...(variant.cuerpoCompleto &&
-    !variant.lineaConPartidaArancelaria &&
-    summary.totalMercExonerada !== undefined
+    ...(variant.resumenConExoneradoYNoSujeto && summary.totalMercExonerada !== undefined
       ? { totalMercExonerada: xmlMoney(summary.totalMercExonerada) }
       : {}),
-    ...(variant.cuerpoCompleto &&
-    !variant.lineaConPartidaArancelaria &&
-    summary.totalMercNoSujeta !== undefined
+    ...(variant.resumenConExoneradoYNoSujeto && summary.totalMercNoSujeta !== undefined
       ? { totalMercNoSujeta: xmlMoney(summary.totalMercNoSujeta) }
       : {}),
     ...(variant.cuerpoCompleto && summary.totalGravado !== undefined
@@ -187,14 +179,10 @@ function xmlSummary(summary: DecimalSummary, variant: DocumentVariant): XmlResum
     ...(variant.cuerpoCompleto && summary.totalExento !== undefined
       ? { totalExento: xmlMoney(summary.totalExento) }
       : {}),
-    ...(variant.cuerpoCompleto &&
-    !variant.lineaConPartidaArancelaria &&
-    summary.totalExonerado !== undefined
+    ...(variant.resumenConExoneradoYNoSujeto && summary.totalExonerado !== undefined
       ? { totalExonerado: xmlMoney(summary.totalExonerado) }
       : {}),
-    ...(variant.cuerpoCompleto &&
-    !variant.lineaConPartidaArancelaria &&
-    summary.totalNoSujeto !== undefined
+    ...(variant.resumenConExoneradoYNoSujeto && summary.totalNoSujeto !== undefined
       ? { totalNoSujeto: xmlMoney(summary.totalNoSujeto) }
       : {}),
     totalVenta: xmlMoney(summary.totalVenta),
