@@ -1,5 +1,14 @@
 # @dojocoding/hacienda-cli
 
+## 0.16.2
+
+### Patch Changes
+
+- Updated dependencies [e204fbc]
+- Updated dependencies
+  - @dojocoding/hacienda-sdk@0.16.2
+  - @dojocoding/hacienda-shared@0.16.2
+
 ## 0.16.1
 
 ### Patch Changes
