@@ -1,5 +1,11 @@
 # @dojocoding/hacienda-shared
 
+## 0.16.2
+
+### Patch Changes
+
+- No code changes. The shared package moves to 0.16.2 so that all four public packages keep one release version.
+
 ## 0.16.1
 
 ### Patch Changes
