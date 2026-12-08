@@ -188,6 +188,14 @@ export interface DocumentVariant {
 
   /** Whether CondicionVentaOtros / PlazoCredito / OtrosCargos / Otros apply (not REP). */
   cuerpoCompleto: boolean;
+
+  /**
+   * Whether ResumenFactura declares the exonerated and non-subject totals
+   * (TotalServExonerado, TotalServNoSujeto, TotalMercExonerada,
+   * TotalMercNoSujeta, TotalExonerado, TotalNoSujeto): FE/TE/NC/ND/FEC do,
+   * FEE and REP do not.
+   */
+  resumenConExoneradoYNoSujeto: boolean;
 }
 
 /** Variant presets, one per document root (derived from the official XSDs). */
@@ -202,6 +210,7 @@ export const DOCUMENT_VARIANTS = {
     lineaConPartidaArancelaria: false,
     lineaCompleta: true,
     cuerpoCompleto: true,
+    resumenConExoneradoYNoSujeto: true,
   },
   TiqueteElectronico: {
     codigoActividadEmisor: "required",
@@ -213,6 +222,7 @@ export const DOCUMENT_VARIANTS = {
     lineaConPartidaArancelaria: false,
     lineaCompleta: true,
     cuerpoCompleto: true,
+    resumenConExoneradoYNoSujeto: true,
   },
   NotaCreditoElectronica: {
     codigoActividadEmisor: "optional",
@@ -224,6 +234,7 @@ export const DOCUMENT_VARIANTS = {
     lineaConPartidaArancelaria: true,
     lineaCompleta: true,
     cuerpoCompleto: true,
+    resumenConExoneradoYNoSujeto: true,
   },
   NotaDebitoElectronica: {
     codigoActividadEmisor: "optional",
@@ -235,6 +246,7 @@ export const DOCUMENT_VARIANTS = {
     lineaConPartidaArancelaria: true,
     lineaCompleta: true,
     cuerpoCompleto: true,
+    resumenConExoneradoYNoSujeto: true,
   },
   FacturaElectronicaCompra: {
     codigoActividadEmisor: "optional",
@@ -246,6 +258,7 @@ export const DOCUMENT_VARIANTS = {
     lineaConPartidaArancelaria: false,
     lineaCompleta: true,
     cuerpoCompleto: true,
+    resumenConExoneradoYNoSujeto: true,
   },
   FacturaElectronicaExportacion: {
     codigoActividadEmisor: "required",
@@ -257,6 +270,7 @@ export const DOCUMENT_VARIANTS = {
     lineaConPartidaArancelaria: true,
     lineaCompleta: true,
     cuerpoCompleto: true,
+    resumenConExoneradoYNoSujeto: false,
   },
   ReciboElectronicoPago: {
     codigoActividadEmisor: "none",
@@ -268,6 +282,7 @@ export const DOCUMENT_VARIANTS = {
     lineaConPartidaArancelaria: false,
     lineaCompleta: false,
     cuerpoCompleto: false,
+    resumenConExoneradoYNoSujeto: false,
   },
 } as const satisfies Record<string, DocumentVariant>;
 

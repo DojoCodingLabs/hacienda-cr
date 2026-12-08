@@ -182,6 +182,56 @@ describe("decimal document XML builder", () => {
     });
   }
 
+  // Regression for #197: Hacienda rejects (-105, -51) a note over an exonerated
+  // invoice when ResumenFactura lacks the exonerated totals.
+  for (const tipoDocumento of ["01", "02", "03", "04", "08"] as const) {
+    it(`keeps the exonerated and non-subject totals in the ${tipoDocumento} summary`, () => {
+      const base = source(tipoDocumento);
+      const xml = buildDecimalDocumentXml({
+        ...base,
+        medioPago: [{ tipoMedioPago: "01", totalMedioPago: "100" }],
+        detalleServicio: [
+          {
+            ...LINE,
+            impuesto: [
+              {
+                ...LINE.impuesto[0],
+                exoneracion: {
+                  tipoDocumento: "03",
+                  numeroDocumento: "Ley de ejemplo 0000",
+                  articulo: 1,
+                  inciso: 1,
+                  nombreInstitucion: "01",
+                  fechaEmision: "2025-01-15T08:00:00-06:00",
+                  tarifaExonerada: "13",
+                },
+              },
+            ],
+          },
+        ],
+      } as DecimalDocumentInput);
+      expect(xml).toContain("<TotalServExonerado>100.00000</TotalServExonerado>");
+      expect(xml).toContain("<TotalMercExonerada>0.00000</TotalMercExonerada>");
+      expect(xml).toContain("<TotalExonerado>100.00000</TotalExonerado>");
+      expect(xml).toContain("<TotalServNoSujeto>");
+      expect(xml).toContain("<TotalMercNoSujeta>");
+      expect(xml).toContain("<TotalNoSujeto>");
+      if (xmllintAvailable()) {
+        const result = validateAgainstXsd(xml, XSD_BY_ROOT[tipoDocumento], {
+          allowMissingSignature: true,
+        });
+        expect(result.errors).toBe("");
+        expect(result.valid).toBe(true);
+      }
+    });
+  }
+
+  it("omits the exonerated and non-subject totals where the XSD has none (FEE, REP)", () => {
+    for (const tipoDocumento of ["09", "10"] as const) {
+      expect(buildDecimalDocumentXml(source(tipoDocumento))).not.toMatch(/Exonerad|NoSujet/);
+    }
+  });
+
   it("uses fixed five decimals while calculated JSON stays canonical", () => {
     const calculated = calculateDecimalDocument(source("01"));
     expect(calculated.resumenFactura.totalComprobante).toBe("113");
