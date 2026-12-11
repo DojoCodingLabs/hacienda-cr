@@ -1,5 +1,11 @@
 # @dojocoding/hacienda-shared
 
+## 0.16.3
+
+### Patch Changes
+
+- e30ed25: Version alignment with the linked SDK/CLI/MCP 0.16.3 release.
+
 ## 0.16.2
 
 ### Patch Changes
