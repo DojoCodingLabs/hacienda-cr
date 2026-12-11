@@ -1,5 +1,14 @@
 # @dojocoding/hacienda-mcp
 
+## 0.16.3
+
+### Patch Changes
+
+- Updated dependencies [e30ed25]
+- Updated dependencies [e30ed25]
+  - @dojocoding/hacienda-shared@0.16.3
+  - @dojocoding/hacienda-sdk@0.16.3
+
 ## 0.16.2
 
 ### Patch Changes
