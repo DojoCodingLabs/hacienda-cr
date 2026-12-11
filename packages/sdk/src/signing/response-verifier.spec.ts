@@ -200,6 +200,109 @@ describe("explicitly pinned MensajeHacienda verifier", () => {
   });
 });
 
+describe("Hacienda-shaped XPath enveloped transform (libxml2/OpenSSL fixture)", () => {
+  const ds = "http://www.w3.org/2000/09/xmldsig#";
+  const exclusive = "http://www.w3.org/2001/10/xml-exc-c14n#";
+  const xpathAlgorithm = "http://www.w3.org/TR/1999/REC-xpath-19991116";
+  const hacienda = `<ds:Transform Algorithm="${xpathAlgorithm}"><ds:XPath>not(ancestor-or-self::ds:Signature)</ds:XPath></ds:Transform>`;
+  let directory: string, keyPath: string, certificate: string;
+  const canonical = (xml: string) =>
+    execFileSync("xmllint", ["--nonet", "--exc-c14n", "-"], { input: xml, timeout: 5000 });
+  /** Sign `document` natively with the given root-reference transforms, as Hacienda does. */
+  const build = (transforms: string, document = unsigned()) => {
+    const digest = createHash("sha256").update(canonical(unsigned())).digest("base64");
+    const info = `<ds:SignedInfo xmlns:ds="${ds}"><ds:CanonicalizationMethod Algorithm="${exclusive}"/><ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256"/><ds:Reference Id="r-id-1" Type="" URI=""><ds:Transforms>${transforms}</ds:Transforms><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue>${digest}</ds:DigestValue></ds:Reference></ds:SignedInfo>`;
+    const signature = execFileSync("openssl", ["dgst", "-sha256", "-sign", keyPath], {
+      input: canonical(info),
+      timeout: 5000,
+    }).toString("base64");
+    const der = new X509Certificate(certificate).raw.toString("base64");
+    return document.replace(
+      "</MensajeHacienda>",
+      `<ds:Signature xmlns:ds="${ds}">${info}<ds:SignatureValue>${signature}</ds:SignatureValue><ds:KeyInfo><ds:X509Data><ds:X509Certificate>${der}</ds:X509Certificate></ds:X509Data></ds:KeyInfo></ds:Signature></MensajeHacienda>`,
+    );
+  };
+  const pinned = () => ({ ...options, trustedSignerCertificates: [certificate] });
+  beforeAll(() => {
+    directory = mkdtempSync(join(tmpdir(), "dojo-xpath-response-"));
+    keyPath = join(directory, "key.pem");
+    const certificatePath = join(directory, "certificate.pem");
+    execFileSync(
+      "openssl",
+      [
+        "req",
+        "-x509",
+        "-newkey",
+        "rsa:2048",
+        "-nodes",
+        "-keyout",
+        keyPath,
+        "-out",
+        certificatePath,
+        "-days",
+        "1",
+        "-subj",
+        "/CN=Synthetic Hacienda-shaped seal",
+        "-addext",
+        "basicConstraints=critical,CA:FALSE",
+      ],
+      { stdio: "pipe", timeout: 15000 },
+    );
+    certificate = readFileSync(certificatePath, "utf8");
+    return () => rmSync(directory, { recursive: true, force: true });
+  });
+  it("verifies the exact Hacienda XPath filter followed by exclusive C14N", async () => {
+    expect(
+      await verifyHaciendaResponseXml(
+        build(hacienda + `<ds:Transform Algorithm="${exclusive}"/>`),
+        pinned(),
+      ),
+    ).toMatchObject({
+      valid: true,
+      status: "accepted",
+      total: "9999999999999.99999",
+    });
+    expect(
+      await verifyHaciendaResponseXml(
+        build(
+          hacienda + `<ds:Transform Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>`,
+        ),
+        pinned(),
+      ),
+    ).toMatchObject({ valid: true });
+  });
+  it("still detects tampered content under the XPath transform", async () => {
+    const xml = build(hacienda + `<ds:Transform Algorithm="${exclusive}"/>`);
+    await reject(
+      xml.replace("<TotalFactura>9999999999999.99999", "<TotalFactura>1.00000"),
+      undefined,
+      pinned(),
+    );
+    await reject(
+      xml.replace("<NumeroCedulaEmisor>3101234567", "<NumeroCedulaEmisor>3101234568"),
+      undefined,
+      pinned(),
+    );
+  });
+  it("rejects every other XPath shape before resolution", async () => {
+    const tail = `<ds:Transform Algorithm="${exclusive}"/>`;
+    for (const transforms of [
+      `<ds:Transform Algorithm="${xpathAlgorithm}"><ds:XPath>not(ancestor-or-self::ds:Signature) or true()</ds:XPath></ds:Transform>${tail}`,
+      `<ds:Transform Algorithm="${xpathAlgorithm}"><ds:XPath>ancestor-or-self::ds:Signature</ds:XPath></ds:Transform>${tail}`,
+      `<ds:Transform Algorithm="${xpathAlgorithm}"><ds:XPath> not(ancestor-or-self::ds:Signature)</ds:XPath></ds:Transform>${tail}`,
+      `<ds:Transform Algorithm="${xpathAlgorithm}"><ds:XPath xmlns:ds="https://example.invalid/">not(ancestor-or-self::ds:Signature)</ds:XPath></ds:Transform>${tail}`,
+      `<ds:Transform Algorithm="${xpathAlgorithm}"><ds:XPath>not(ancestor-or-self::ds:Signature)</ds:XPath><ds:XPath>true()</ds:XPath></ds:Transform>${tail}`,
+      `<ds:Transform Algorithm="${xpathAlgorithm}" Id="x"><ds:XPath>not(ancestor-or-self::ds:Signature)</ds:XPath></ds:Transform>${tail}`,
+      `<ds:Transform Algorithm="${xpathAlgorithm}"/>${tail}`,
+      hacienda,
+      `<ds:Transform Algorithm="${ds}enveloped-signature"/>${hacienda}`,
+      `${tail}${hacienda}`,
+      `<ds:Transform Algorithm="${xpathAlgorithm}"><ds:XPath><!--x-->not(ancestor-or-self::ds:Signature)</ds:XPath></ds:Transform>${tail}`,
+    ])
+      await reject(build(transforms), "unsupported-signature", pinned());
+  });
+});
+
 describe("independent libxml2/OpenSSL response fixture", () => {
   it("verifies native-generated XMLDSig (no xadesjs signing) and rejects a signature substitution", async () => {
     const directory = mkdtempSync(join(tmpdir(), "dojo-native-response-"));

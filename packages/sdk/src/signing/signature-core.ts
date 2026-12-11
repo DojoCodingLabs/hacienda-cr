@@ -12,7 +12,7 @@ import { X509Certificate } from "node:crypto";
 import { DOMParser, XMLSerializer, type Element, type Document } from "@xmldom/xmldom";
 import * as xadesjs from "xadesjs";
 import * as xmldsigjs from "xmldsigjs";
-import * as xpath from "xpath";
+import xpath from "xpath";
 
 export const DS = "http://www.w3.org/2000/09/xmldsig#";
 export const XADES = "http://uri.etsi.org/01903/v1.3.2#";
@@ -20,6 +20,11 @@ export const C14N = "http://www.w3.org/TR/2001/REC-xml-c14n-20010315";
 export const EXCLUSIVE = "http://www.w3.org/2001/10/xml-exc-c14n#";
 export const SHA256 = "http://www.w3.org/2001/04/xmlenc#sha256";
 export const ENVELOPED = `${DS}enveloped-signature`;
+export const XPATH = "http://www.w3.org/TR/1999/REC-xpath-19991116";
+/** The only XPath filter accepted: Hacienda's MensajeHacienda signer uses it in
+ * place of enveloped-signature. With exactly one ds:Signature in the document
+ * (enforced by the profile) it removes the same node-set. */
+export const HACIENDA_ENVELOPED_XPATH = "not(ancestor-or-self::ds:Signature)";
 export const RSA_SHA256 = "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256";
 
 /** Safe reason codes: they never carry XML, certificates or parser diagnostics. */
@@ -85,9 +90,44 @@ export function isInside(node: Element, ancestor: Element): boolean {
 }
 
 /**
+ * True only for `<ds:Transform Algorithm=XPATH>` whose sole element child is
+ * `<ds:XPath>` holding exactly HACIENDA_ENVELOPED_XPATH, with the `ds` prefix
+ * bound to the XMLDSig namespace there, and no other attributes or content.
+ */
+function isEnvelopedXPath(transform: Element): boolean {
+  if (Array.from(transform.attributes).some((attribute) => attribute.name !== "Algorithm"))
+    return false;
+  const nodes = Array.from(transform.childNodes);
+  const elements = nodes.filter((node) => node.nodeType === 1) as Element[];
+  if (
+    elements.length !== 1 ||
+    nodes.some((node) => node.nodeType !== 1 && !(node.nodeType === 3 && !node.nodeValue?.trim()))
+  )
+    return false;
+  const expression = elements[0] as Element;
+  if (expression.namespaceURI !== DS || expression.localName !== "XPath") return false;
+  if (
+    Array.from(expression.attributes).some(
+      (attribute) =>
+        !(attribute.prefix === "xmlns" || attribute.name === "xmlns") ||
+        (attribute.name === "xmlns:ds" && attribute.value !== DS),
+    )
+  )
+    return false;
+  const content = Array.from(expression.childNodes);
+  return (
+    content.length === 1 &&
+    content[0]?.nodeType === 3 &&
+    content[0].nodeValue === HACIENDA_ENVELOPED_XPATH &&
+    expression.lookupNamespaceURI("ds") === DS
+  );
+}
+
+/**
  * Enforce a deliberately bounded signature profile before library resolution.
- * The root must be signed as a whole; no XPath, XSLT, remote URI or arbitrary
- * Object refs.
+ * The root must be signed as a whole; no XSLT, remote URI or arbitrary
+ * Object refs. The only XPath allowed is Hacienda's exact enveloped-equivalent
+ * filter as the first transform of the root reference, followed by C14N.
  */
 export function signatureProfile(root: Element): { signature: Element; certificates: Element[] } {
   const signatures = root.getElementsByTagNameNS(DS, "Signature");
@@ -144,10 +184,18 @@ export function signatureProfile(root: Element): { signature: Element; certifica
     const transforms = transformContainers[0]
       ? children(transformContainers[0], DS, "Transform")
       : [];
-    const algorithms = transforms.map((transform) => {
+    let haciendaXPath = false;
+    const algorithms = transforms.map((transform, index) => {
+      const algorithm = transform.getAttribute("Algorithm") ?? "";
+      // Only the first transform of the root reference may be Hacienda's exact
+      // enveloped-equivalent XPath filter; every other transform has no children.
+      if (algorithm === XPATH && index === 0 && uri === "" && isEnvelopedXPath(transform)) {
+        haciendaXPath = true;
+        return ENVELOPED;
+      }
       if (Array.from(transform.childNodes).some((node) => node.nodeType === 1))
         fail("unsupported-signature");
-      return transform.getAttribute("Algorithm") ?? "";
+      return algorithm;
     });
     if (uri === "") {
       rootReferences++;
@@ -155,6 +203,8 @@ export function signatureProfile(root: Element): { signature: Element; certifica
         algorithms.length < 1 ||
         algorithms.length > 2 ||
         algorithms[0] !== ENVELOPED ||
+        // The XPath filter yields a node-set, so an explicit C14N must follow it.
+        (haciendaXPath && algorithms.length !== 2) ||
         (algorithms.length === 2 && ![C14N, EXCLUSIVE].includes(algorithms[1] ?? ""))
       )
         fail("unsupported-signature");
