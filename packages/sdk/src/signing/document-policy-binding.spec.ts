@@ -2,7 +2,7 @@ import { it, expect, vi } from "vitest";
 import * as ds from "xmldsigjs";
 import * as xa from "xadesjs";
 import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
-import * as xpath from "xpath";
+import xpath from "xpath";
 import { XADES_POLICY_URI, XADES_POLICY_HASH } from "@dojocoding/hacienda-shared";
 import { createTestP12 } from "../__fixtures__/signing.js";
 import { loadP12 } from "./p12-loader.js";
