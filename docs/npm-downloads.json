@@ -1,37 +1,37 @@
 {
   "schemaVersion": 1,
   "label": "npm · descargas históricas",
-  "message": "55,452",
+  "message": "56,287",
   "color": "FF7151",
   "labelColor": "201E3D",
   "cacheSeconds": 3600,
-  "total": 55452,
-  "updatedAt": "2026-12-27T08:20:33.747Z",
+  "total": 56287,
+  "updatedAt": "2026-12-28T08:24:51.132Z",
   "source": "https://github.com/npm/registry/blob/main/docs/download-counts.md",
   "packages": [
     {
       "package": "@dojocoding/hacienda-sdk",
       "start": "2026-02-22",
-      "through": "2026-12-26",
-      "downloads": 22685
+      "through": "2026-12-27",
+      "downloads": 23093
     },
     {
       "package": "@dojocoding/hacienda-cli",
       "start": "2026-02-22",
-      "through": "2026-12-26",
-      "downloads": 4585
+      "through": "2026-12-27",
+      "downloads": 4621
     },
     {
       "package": "@dojocoding/hacienda-mcp",
       "start": "2026-02-22",
-      "through": "2026-12-26",
-      "downloads": 4865
+      "through": "2026-12-27",
+      "downloads": 4888
     },
     {
       "package": "@dojocoding/hacienda-shared",
       "start": "2026-02-22",
-      "through": "2026-12-26",
-      "downloads": 23317
+      "through": "2026-12-27",
+      "downloads": 23685
     }
   ]
 }
